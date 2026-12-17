@@ -9,6 +9,8 @@ const isolation = {
 };
 
 export default defineConfig({
+  // On GitHub Pages the site lives at https://<username>.github.io/boolani/ so files need that prefix.
+  base: process.env.BASE_PATH || '/',
   server: { headers: isolation, open: true },
   preview: { headers: isolation },
   optimizeDeps: { exclude: ['@yowasp/clang', 'pyodide'] },

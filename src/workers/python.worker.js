@@ -62,10 +62,11 @@ function ensure() {
 
 async function load() {
   post({ type: 'progress', pct: 10 });
-  const url = new URL('/pyodide/pyodide.mjs', self.location.origin).href;
+  const base = new URL(import.meta.env.BASE_URL + 'pyodide/', self.location.origin).href;
+  const url = base + 'pyodide.mjs';
   const { loadPyodide } = await import(/* @vite-ignore */ url);
   post({ type: 'progress', pct: 40 });
-  pyodide = await loadPyodide({ indexURL: new URL('/pyodide/', self.location.origin).href });
+  pyodide = await loadPyodide({ indexURL: base });
   const dec = new TextDecoder();
   pyodide.setStdout({ write: (b) => { out(dec.decode(b, { stream: true }), 'out'); return b.length; } });
   pyodide.setStderr({ write: (b) => { out(dec.decode(b, { stream: true }), 'err'); return b.length; } });

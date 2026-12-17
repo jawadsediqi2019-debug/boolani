@@ -47,7 +47,13 @@ Everything runs **in the browser**. There is no server and nothing to pay for.
 - **Live input:** when a program calls `scanf` / `cin` / `input()` / `prompt()`, it pauses and waits for the student to type.
 - **Endless loops** are stopped automatically after 8 seconds and explained by Piraki.
 
+## Putting it online (GitHub Pages)
+
+The file `.github/workflows/deploy.yml` builds the site and publishes it every time you publish changes from GitHub Desktop.
+One-time setup on github.com: open the repository → **Settings → Pages → Source: GitHub Actions**.
+The site address is `https://<your-username>.github.io/boolani/`.
+`public/coi-serviceworker.js` turns on the security mode that live input needs (the first visit reloads the page once).
+
 ## Coming next
 
 - Export code and output as an image/PDF for homework
-- Putting the site online (it needs a host that supports special security headers. We will set that up together)
