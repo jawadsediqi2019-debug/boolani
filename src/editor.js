@@ -1,0 +1,196 @@
+// The code editor (CodeMirror 6) and Boo's red boxes inside it.
+import { EditorState, StateEffect, StateField, Compartment, RangeSetBuilder } from '@codemirror/state';
+import {
+  EditorView, Decoration, WidgetType, keymap, lineNumbers, highlightActiveLine, placeholder,
+  highlightActiveLineGutter, drawSelection, highlightSpecialChars, rectangularSelection,
+} from '@codemirror/view';
+import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands';
+import { bracketMatching, indentOnInput, syntaxHighlighting, HighlightStyle, StreamLanguage, indentUnit } from '@codemirror/language';
+import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { tags as t } from '@lezer/highlight';
+import { cpp } from '@codemirror/lang-cpp';
+import { python } from '@codemirror/lang-python';
+import { javascript } from '@codemirror/lang-javascript';
+import { csharp } from '@codemirror/legacy-modes/mode/clike';
+
+const languageFor = (id) => ({
+  c: cpp(), cpp: cpp(), python: python(), js: javascript(), csharp: StreamLanguage.define(csharp),
+}[id]);
+
+const highlight = HighlightStyle.define([
+  { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword], color: '#c792ff' },
+  { tag: [t.typeName, t.standard(t.typeName)], color: '#5ce1ff' },
+  { tag: [t.string, t.special(t.string), t.character], color: '#7dffb3' },
+  { tag: [t.number, t.bool, t.null], color: '#ffb86b' },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: '#6b7398', fontStyle: 'italic' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#82aaff' },
+  { tag: [t.processingInstruction, t.meta], color: '#ff7eb6' },
+  { tag: [t.operator, t.punctuation, t.bracket], color: '#a9b1d6' },
+  { tag: [t.variableName, t.propertyName], color: '#e6e9ff' },
+  { tag: t.definition(t.variableName), color: '#ffffff' },
+]);
+
+const theme = EditorView.theme({
+  '&': { height: '100%', fontSize: '15px', backgroundColor: 'transparent', color: '#e6e9ff' },
+  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, monospace', lineHeight: '1.7' },
+  '.cm-content': { padding: '14px 0', caretColor: '#5ce1ff' },
+  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: '#4b5275' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#9aa3d9' },
+  '.cm-activeLine': { backgroundColor: 'rgba(124,92,255,0.07)' },
+  '&.cm-focused .cm-cursor': { borderLeftColor: '#5ce1ff', borderLeftWidth: '2px' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(92,225,255,0.22) !important' },
+  '.cm-matchingBracket': { backgroundColor: 'rgba(92,225,255,0.18)', outline: '1px solid rgba(92,225,255,0.4)' },
+}, { dark: true });
+
+// ---------------- Boo's boxes ----------------
+const setProblemsEffect = StateEffect.define();
+let whyHandler = () => {};
+let whyLabel = 'Why?';
+
+class InsertWidget extends WidgetType {
+  constructor(text, kind, joined) { super(); this.text = text; this.kind = kind; this.joined = joined; }
+  eq(o) { return o.text === this.text && o.kind === this.kind && o.joined === this.joined; }
+  toDOM() {
+    const box = document.createElement('span');
+    box.className = `cm-boo-box ${this.kind} ins-box${this.joined ? ' joined' : ''}`;
+    const ins = document.createElement('span');
+    ins.className = 'cm-boo-ins';
+    ins.textContent = this.text.replace(/ /g, '\u00a0');
+    box.appendChild(ins);
+    return box;
+  }
+  ignoreEvent() { return false; }
+}
+
+class WhyWidget extends WidgetType {
+  constructor(index, kind, label) { super(); this.index = index; this.kind = kind; this.label = label; }
+  eq(o) { return o.index === this.index && o.kind === this.kind && o.label === this.label; }
+  toDOM() {
+    const b = document.createElement('button');
+    b.className = `cm-boo-why ${this.kind}`;
+    b.innerHTML = `<span>${this.label}</span><i class="pk-ico"></i>`;
+    b.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); whyHandler(this.index); };
+    return b;
+  }
+  ignoreEvent() { return true; }
+}
+
+export function posOf(doc, line, col) {
+  const ln = doc.line(Math.min(Math.max(1, line), doc.lines));
+  return ln.from + Math.min(Math.max(0, col - 1), ln.length);
+}
+
+function buildDecorations(state, { problems, showWhy }) {
+  const doc = state.doc;
+  const items = [];
+  const seenLines = new Set();
+  problems.forEach((p, index) => {
+    const kind = p.severity === 'warning' ? 'warn' : 'err';
+    const line = doc.line(Math.min(Math.max(1, p.line), doc.lines));
+    items.push({ from: line.from, to: line.from, deco: Decoration.line({ class: `cm-boo-line ${kind}` }) });
+    const fix = p.fix;
+    if (fix) {
+      const from = posOf(doc, fix.line, fix.col);
+      const to = posOf(doc, fix.endLine, fix.endCol);
+      if (to > from) items.push({ from, to, deco: Decoration.mark({ class: `cm-boo-box ${kind} del-box${fix.text ? ' has-ins' : ''}` }) });
+      if (fix.text) items.push({ from: to, to: to, deco: Decoration.widget({ widget: new InsertWidget(fix.text, kind, to > from), side: 1 }) });
+    } else {
+      let from = posOf(doc, p.line, p.col);
+      let to = posOf(doc, p.endLine || p.line, p.endCol || p.col + 1);
+      if (to <= from) { if (from < line.to) to = from + 1; else if (from > line.from) from -= 1; }
+      if (to > from) items.push({ from, to, deco: Decoration.mark({ class: `cm-boo-box ${kind}` }) });
+    }
+    if (showWhy && !seenLines.has(line.number)) {
+      seenLines.add(line.number);
+      items.push({ from: line.to, to: line.to, deco: Decoration.widget({ widget: new WhyWidget(index, kind, whyLabel), side: 2 }) });
+    }
+  });
+  items.sort((a, b) => a.from - b.from || (a.deco.startSide - b.deco.startSide));
+  const builder = new RangeSetBuilder();
+  for (const it of items) {
+    try { builder.add(it.from, it.to, it.deco); } catch { /* overlapping order issue: skip */ }
+  }
+  return builder.finish();
+}
+
+const problemField = StateField.define({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    for (const e of tr.effects) if (e.is(setProblemsEffect)) return buildDecorations(tr.state, e.value);
+    return tr.docChanged ? deco.map(tr.changes) : deco;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+export function createEditor(parent, { onChange, onWhy, onRun }) {
+  whyHandler = onWhy;
+  const langComp = new Compartment();
+  const phComp = new Compartment();
+  let currentLang = [];
+  let currentPh = [];
+  const makeExtensions = () => [
+        lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(),
+        indentOnInput(), bracketMatching(), closeBrackets(), rectangularSelection(), highlightActiveLine(),
+        indentUnit.of('    '),
+        keymap.of([
+          { key: 'Mod-Enter', run: () => { onRun(); return true; } },
+          ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab,
+        ]),
+        syntaxHighlighting(highlight), theme, langComp.of(currentLang), phComp.of(currentPh), problemField,
+        EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); }),
+        EditorView.editorAttributes.of({ dir: 'ltr' }),
+        EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', dir: 'ltr' }),
+  ];
+  const view = new EditorView({ parent, state: EditorState.create({ doc: '', extensions: makeExtensions() }) });
+
+  return {
+    view,
+    getCode: () => view.state.doc.toString(),
+    // fresh = true: a brand new editor state, so Undo cannot go back to another language's code.
+    setCode(code, fresh = false) {
+      if (fresh) { view.setState(EditorState.create({ doc: code, extensions: makeExtensions() })); onChange(code); return; }
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code }, effects: setProblemsEffect.of({ problems: [], showWhy: false }) });
+    },
+    setPlaceholder(text) { currentPh = placeholder(text); view.dispatch({ effects: phComp.reconfigure(currentPh) }); },
+    undo() { undo(view); view.focus(); },
+    redo() { redo(view); view.focus(); },
+    canUndo: () => undoDepth(view.state) > 0,
+    canRedo: () => redoDepth(view.state) > 0,
+    // Put the cursor on the first empty line inside the starter code (where students start typing).
+    cursorToStart() {
+      const doc = view.state.doc;
+      for (let i = 1; i <= doc.lines; i++) {
+        const l = doc.line(i);
+        if (l.text.trim() === '' && i > 1 && /\{\s*$/.test(doc.line(i - 1).text)) {
+          view.dispatch({ selection: { anchor: l.to } });
+          return;
+        }
+      }
+      view.dispatch({ selection: { anchor: doc.length } });
+    },
+    setLanguage(id) { currentLang = languageFor(id) || []; view.dispatch({ effects: langComp.reconfigure(currentLang) }); },
+    // showWhy: the little "Why?" tabs only appear after Run. While typing, only the red boxes show.
+    setProblems(problems, label, showWhy = false) {
+      whyLabel = label || whyLabel;
+      view.dispatch({ effects: setProblemsEffect.of({ problems, showWhy }) });
+    },
+    applyFix(p) {
+      if (!p.fix) return false;
+      const doc = view.state.doc;
+      const from = posOf(doc, p.fix.line, p.fix.col);
+      const to = posOf(doc, p.fix.endLine, p.fix.endCol);
+      view.dispatch({ changes: { from, to, insert: p.fix.text }, selection: { anchor: from + p.fix.text.length }, scrollIntoView: true });
+      view.focus();
+      return true;
+    },
+    reveal(p) {
+      const pos = posOf(view.state.doc, p.line, p.col);
+      view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
+    },
+    lineText(n) {
+      const doc = view.state.doc;
+      return n >= 1 && n <= doc.lines ? doc.line(n).text : '';
+    },
+    focus: () => view.focus(),
+  };
+}
