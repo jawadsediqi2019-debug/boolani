@@ -120,6 +120,7 @@ export function createTutor(host, { getContext, bear }) {
   let last = null;        // last KB entry we talked about
   let quiz = null;        // a question waiting for the answer
   let lastLesson = null;
+  let gen = 0;            // bumps on reset, so late replies are dropped
 
   // ----- rendering
   function render() {
@@ -290,7 +291,9 @@ export function createTutor(host, { getContext, bear }) {
     messages.push({ who: 'think' });
     render();
     const ms = Math.min(3800, 750 + text.length * 26 + Math.random() * 400);
+    const g = gen;
     setTimeout(() => {
+      if (g !== gen) return;   // the student moved to another page meanwhile
       messages = messages.filter((m) => m.who !== 'think');
       try { respond(text); } catch (err) { pk('<p>Oops, I got confused myself. 😅 Could you ask that another way?</p>'); console.error(err); }
       busy = false; form.classList.remove('busy');
@@ -317,6 +320,7 @@ export function createTutor(host, { getContext, bear }) {
   panel.querySelector('.tut-close').onclick = hide;
 
   return {
+    reset() { gen++; form.classList.remove('busy'); hide(); messages = []; chips = []; last = null; quiz = null; lastLesson = null; busy = false; render(); },
     setVisible(v) { fab.hidden = !v; if (!v) hide(); document.body.classList.toggle('has-tutor', !!v); },
     hide,
   };

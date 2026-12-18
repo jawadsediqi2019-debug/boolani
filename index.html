@@ -26,7 +26,8 @@
       {
         "@context": "https://schema.org",
         "@graph": [
-          { "@type": "WebSite", "name": "Boolani", "url": "https://boolani.net/", "inLanguage": ["en", "tr", "fa"] },
+          { "@type": "WebSite", "@id": "https://boolani.net/#site", "name": "Boolani", "alternateName": ["Boolani.net", "Boolani Code", "Boolani coding"], "url": "https://boolani.net/", "inLanguage": ["en", "tr", "fa"], "publisher": { "@id": "https://boolani.net/#org" } },
+          { "@type": "Organization", "@id": "https://boolani.net/#org", "name": "Boolani", "url": "https://boolani.net/", "logo": "https://boolani.net/icons/icon-512.png", "founder": { "@type": "Person", "name": "Javad Sediqi" } },
           { "@type": "WebApplication", "name": "Boolani", "url": "https://boolani.net/", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)",
             "description": "Free online code editor and learning platform for beginners: run C, C++, C#, Java, Python and JavaScript in the browser, with mistakes explained in plain English.",
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }, "author": { "@type": "Person", "name": "Javad Sediqi" } },
@@ -38,6 +39,7 @@
     </script>
     <meta name="theme-color" content="#07080f" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <!-- "Add to Home Screen": Boolani opens like an app with its own B icon -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />

@@ -17,14 +17,16 @@ const fill = (html, lang) => String(html).replace(/\{P\}/g, PRINT[lang]).replace
 export const lessonById = (id) => PRACTICE.find((l) => l.id === id);
 export const PRACTICE_LANGS = ORDER;
 
-// ---------- saved progress ----------
-const KEY = (lang, id) => `boolani.pr.${lang}.${id}`;
-export function loadLesson(lang, id) {
-  try { return JSON.parse(localStorage.getItem(KEY(lang, id))) || {}; } catch { return {}; }
-}
-function saveLesson(lang, id, data) {
-  try { localStorage.setItem(KEY(lang, id), JSON.stringify({ ...loadLesson(lang, id), ...data })); } catch { /* ignore */ }
-}
+// ---------- progress (this visit only) ----------
+// Nothing is saved in the browser: every lesson opens fresh, as if the student had never been there.
+// (Only the main code editor keeps the student's code.)
+const MEM = new Map();
+const KEY = (lang, id) => `${lang}.${id}`;
+export function loadLesson(lang, id) { return MEM.get(KEY(lang, id)) || {}; }
+function saveLesson(lang, id, data) { MEM.set(KEY(lang, id), { ...loadLesson(lang, id), ...data }); }
+export function forgetLesson(lang, id) { MEM.delete(KEY(lang, id)); }
+// remove what older versions of the site saved
+try { for (const k of Object.keys(localStorage)) if (k.startsWith('boolani.pr.')) localStorage.removeItem(k); } catch { /* ignore */ }
 const doneSteps = (lang, id) => loadLesson(lang, id).done || 0;
 
 export function starterFor(lang, lesson, k) {
@@ -54,9 +56,10 @@ export function newCodeFor(lang, lesson, k) {
   });
 }
 
-// The code to show when a lesson opens: what the student left there, or the starter.
+// The code to show when a lesson opens: always the starting code.
 export function codeToOpen(lang, id) {
   const lesson = lessonById(id);
+  forgetLesson(lang, id);   // a lesson always opens fresh
   const saved = loadLesson(lang, id);
   if (saved.code) return saved.code;
   return starterFor(lang, lesson, Math.min(Math.max(saved.step || 1, 1), lesson.steps.length));
@@ -121,6 +124,7 @@ export function createPanel(el, ctx) {
 
   function open(l, id) {
     lang = l; lesson = lessonById(id);
+    forgetLesson(lang, id);
     const saved = loadLesson(lang, id);
     view = saved.step || 0;
     if (view > lesson.steps.length) view = lesson.steps.length + 1;

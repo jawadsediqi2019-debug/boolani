@@ -118,10 +118,10 @@ const COURSES = {
   hardware: { name: 'hw', list: HW_LESSONS, topics: HW_TOPICS, quiz: 'hw' },
 };
 
-const store = {
-  get(k, d) { try { const v = localStorage.getItem('boolani.learn.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('boolani.learn.' + k, JSON.stringify(v)); } catch { /* ignore */ } },
-};
+// Learn saves nothing in the browser: lessons always open fresh. (✓ marks last for this visit only.)
+const MEM = {};
+const store = { get: (k, d) => (k in MEM ? MEM[k] : d), set: (k, v) => { MEM[k] = v; } };
+try { for (const k of Object.keys(localStorage)) if (k.startsWith('boolani.learn.') && !/voice|video/.test(k)) localStorage.removeItem(k); } catch { /* ignore */ }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -156,8 +156,10 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   const markDone = (id) => { st.done.add(id); store.set('done', [...st.done]); };
 
   // ---------------------------------------------------------------- routing
+  let lastPath = null;
   function route(path) {
     stopRun();
+    if (path !== lastPath) { lastPath = path; tutor.reset(); }   // a new page = a fresh chat with Piraki
     clearInterval(typer.timer);
     stopVoice();
     hwCur.destroy();
