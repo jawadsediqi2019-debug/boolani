@@ -133,7 +133,7 @@ export function createPanel(el, ctx) {
   function sayBuild() { if (voice.on) speak("Let's build this!", { force: true }); }
 
   function goStep(k, { fresh = false } = {}) {
-    view = k; fails = 0; hintN = 0; passed = false; pieceN = 0;
+    view = k; fails = 0; hintN = 0; passed = false; pieceN = 0; pkOpen = false; doneSay = '';
     saveLesson(lang, lesson.id, { step: k });
     if (k >= 1 && k <= lesson.steps.length && fresh) {
       ctx.editor.setCode(starterFor(lang, lesson, k));
@@ -157,7 +157,7 @@ export function createPanel(el, ctx) {
     return `<div class="pp-term"><div class="pp-term-h"><i></i><i></i><i></i><span>what your program will do</span></div><pre>${d.map((p) => (p.i !== undefined ? `<span class="in">${esc(p.i)}</span>\n` : esc(p.o))).join('')}</pre></div>`;
   }
 
-  let pieceN = 0;
+  let pieceN = 0, pkOpen = false, doneSay = '';
   function guide(extra = {}) {
     if (!lesson || view < 1 || view > lesson.steps.length) { ctx.editor.setGuide(null); return; }
     const st = lesson.steps[view - 1];
@@ -167,17 +167,24 @@ export function createPanel(el, ctx) {
     const piece = pieceN === 1 ? first + (all.trim() !== first.trim() ? '\n…' : '') : pieceN >= 2 ? all : '';
     ctx.editor.setGuide({
       step: view,
-      say: fill(st.say, lang),
+      open: pkOpen,
+      mini: doneSay ? '✅ Step done!' : 'Want help?',
+      say: doneSay || fill(st.say, lang),
       piece,
       pieceTitle: pieceN === 1 ? 'Start with this line:' : 'The new code — type it yourself:',
-      canPiece: pieceN < 2 && parts.length > 0,
+      canPiece: !doneSay && pieceN < 2 && parts.length > 0,
       pieceLabel: pieceN === 0 ? 'Give me a piece' : 'Show the whole piece',
-      on: (a) => { if (a === 'check') check(); else if (a === 'piece') givePiece(); },
+      on: (a) => {
+        if (a === 'check') check();
+        else if (a === 'piece') givePiece();
+        else if (a === 'open' || a === 'close') { pkOpen = a === 'open'; guide(); }
+      },
       ...extra,
     });
   }
   function givePiece() {
     pieceN = Math.min(pieceN + 1, 2);
+    pkOpen = true;
     guide();
     ctx.editor.gotoMarker(view);
   }
@@ -318,7 +325,8 @@ export function createPanel(el, ctx) {
       saveLesson(lang, lesson.id, { done });
       ctx.celebrate();
       const last = view === lesson.steps.length;
-      ctx.editor.setGuide({ step: view, say: `✅ <b>${last ? 'Your program works!' : 'Step done!'}</b> Press <b>${last ? 'Finish' : 'Next step'}</b> on the left.`, canPiece: false, on: () => {} });
+      doneSay = `✅ <b>${last ? 'Your program works!' : 'Step done!'}</b> Press <b>${last ? 'Finish' : 'Next step'}</b> on the left.`;
+      guide();
       result(`<div class="pp-r-h">✅ ${last ? 'Your program works!' : 'Step ' + view + ' done!'}</div>
         <p>${['Great job!', 'Nailed it!', 'Perfect!', 'You did it!'][view % 4]} All ${st.tests.length} test${st.tests.length > 1 ? 's' : ''} passed${fails ? ` after ${fails + 1} tries — that's how programmers work 💪` : ' on the first try 🔥'}.</p>
         <button class="pp-go" data-next>${last ? 'Finish the lesson 🎉' : 'Next step →'}</button>`, 'ok');

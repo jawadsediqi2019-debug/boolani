@@ -136,18 +136,26 @@ class GuideWidget extends WidgetType {
   toDOM() {
     const g = this.g;
     const box = document.createElement('div');
-    box.className = 'cm-pk-guide';
-    box.innerHTML = `<span class="pk-face"></span><div class="pk-body">
+    if (!g.open) {
+      // small: only Piraki and "Want help?"
+      box.className = 'cm-pk-wrap';
+      box.innerHTML = `<button class="cm-pk-mini" data-pk="open" title="Piraki can help with step ${g.step}"><span class="pk-face"></span><span>${g.mini || 'Want help?'}</span></button>`;
+    } else {
+      box.className = 'cm-pk-guide';
+      box.innerHTML = `<span class="pk-face"></span><div class="pk-body">
       <div class="pk-say"><b>Step ${g.step}</b><span></span></div>
       ${g.piece ? `<div class="pk-piece-h">${g.pieceTitle}</div><pre class="pk-piece"></pre>` : ''}
-      <div class="pk-btns">${g.canPiece ? `<button class="pk-b" data-pk="piece">🧩 ${g.pieceLabel}</button>` : ''}<button class="pk-b go" data-pk="check">✓ Check</button></div></div>`;
-    box.querySelector('.pk-say span').innerHTML = g.say;
-    if (g.piece) box.querySelector('.pk-piece').textContent = g.piece;
+      <div class="pk-btns">${g.canPiece ? `<button class="pk-b" data-pk="piece">🧩 ${g.pieceLabel}</button>` : ''}<button class="pk-b go" data-pk="check">✓ Check</button></div></div>
+      <button class="pk-min" data-pk="close" title="Make Piraki small">–</button>`;
+    }
     box.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pk]');
       if (b && g.on) g.on(b.dataset.pk);
     });
+    if (!g.open) return box;
+    box.querySelector('.pk-say span').innerHTML = g.say;
+    if (g.piece) box.querySelector('.pk-piece').textContent = g.piece;
     return box;
   }
   ignoreEvent() { return true; }
