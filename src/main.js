@@ -16,6 +16,7 @@ import { createTerminal } from './terminal.js';
 import { createBoo, BEAR_SVG, BEAR_DEFS, BEAR_STANDALONE, ICON } from './boo.js';
 import { explain } from './helper/catalog.js';
 import { Engines } from './runtime.js';
+import { createLearn, BOOK } from './learn/index.js';
 
 // ---------------- small helpers ----------------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -63,6 +64,7 @@ app.innerHTML = `
           <div class="feature"><span class="f-ico">🟥</span><div><b data-i18n="feature2"></b><span data-i18n="feature2d"></span></div></div>
           <div class="feature"><span class="f-ico">🌍</span><div><b data-i18n="feature3"></b><span data-i18n="feature3d"></span></div></div>
         </div>
+        <a class="learn-btn" href="#/learn"><span class="book-wrap">${BOOK}</span><span><b data-i18n="learnBtn"></b><small data-i18n="learnBtnSub"></small></span><span class="arrow">→</span></a>
       </div>
       <div class="hero-right">
         <div class="hero-bear">${BEAR_SVG}<div class="bubble"><b data-i18n="pickLang"></b><span data-i18n="imPiraki"></span></div></div>
@@ -109,11 +111,18 @@ app.innerHTML = `
     </main>
     <div class="boo-root"></div>
   </section>
+  <section id="learn" class="screen" hidden></section>
   <div class="toast" hidden></div>
 `;
 
 const home = $('#home');
 const ide = $('#ide');
+const learnEl = $('#learn');
+const learn = createLearn(learnEl, {
+  getUi: () => state.ui,
+  bear: BEAR_SVG,
+  logoHtml: '<a class="logo small" href="#/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>',
+});
 
 // ---------------- language cards ----------------
 function renderCards() {
@@ -157,6 +166,7 @@ function applyTexts() {
   for (const el of $$('[data-i18n-html]')) el.innerHTML = t(ui, el.dataset.i18nHtml);
   $('.logo.small').title = t(ui, 'home');
   renderSwitches();
+  if (!learnEl.hidden) learn.refresh();
   renderCards();
   renderLangPicker();
   renderRunButton();
@@ -417,6 +427,15 @@ function openLanguage(id) {
 }
 
 function route() {
+  if (/^#\/learn\b/.test(location.hash)) {
+    if (engines.running) engines.stop(true);
+    home.hidden = true; ide.hidden = true; learnEl.hidden = false; app.classList.add('in-ide');
+    state.codeLang = null; boo.close();
+    learn.route(location.hash.replace(/^#\/learn\/?/, '').split('/').filter(Boolean));
+    renderSwitches();
+    return;
+  }
+  learnEl.hidden = true; learn.stop();
   const id = (location.hash.match(/^#\/(\w+)/) || [])[1];
   const l = id && langInfo(id);
   if (l && l.ready) {
