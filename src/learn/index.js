@@ -12,6 +12,8 @@ import { renderWidget } from './hw/widgets.js';
 import { makeHwQuestion, HW_TOPICS, fromCheck } from './hw/quiz.js';
 import { bar } from './hw/core.js';
 import { voice, speak, stopVoice, setVoiceOn, setRate, onVoiceChange } from './voice.js';
+import { createTutor } from './tutor/tutor.js';
+import './tutor/tutor.css';
 
 const S = {
   learn: 'Learn',
@@ -193,7 +195,23 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function setCrumbs(items) {
     crumbs.innerHTML = items.map((it, i) => (it.href && i < items.length - 1 ? `<a href="${it.href}">${esc(it.text)}</a>` : `<span>${esc(it.text)}</span>`)).join('<i>›</i>');
   }
-  function renderCw() { cwBox.hidden = true; }
+  function renderCw() {
+    cwBox.hidden = true;
+    // "Have a question?" — Piraki the tutor appears inside lessons, cheat codes, cheat sheets and quizzes
+    tutor.setVisible(['flowLesson', 'pseudoLesson', 'hwLesson', 'hwCode', 'hwCheat', 'cheat', 'quiz', 'quizSetup', 'quizEnd'].includes(st.view));
+  }
+  const tutor = createTutor(section, {
+    bear,
+    getContext() {
+      const course = st.course || (location.hash.match(/#\/learn\/(\w+)/) || [])[1] || null;
+      let lessonId = null, lessonTitle = null, part = null;
+      if (st.view === 'hwLesson') { const l = HW_LESSONS[st.lesson]; lessonId = l.id; lessonTitle = l.title; part = l.part; }
+      else if (st.view === 'flowLesson') { const l = FLOW_LESSONS[st.lesson]; lessonId = l.id; lessonTitle = L(l.title, 'en'); }
+      else if (st.view === 'pseudoLesson') { const l = PSEUDO_LESSONS[st.lesson]; lessonId = l.id; lessonTitle = L(l.title, 'en'); }
+      else if (st.view === 'hwCode') { const c = HW_CODES.find((x) => x.id === st.codeId); if (c) { lessonId = c.id; lessonTitle = c.title; } }
+      return { course, lessonId, lessonTitle, part, stepText: typer.text || '' };
+    },
+  });
 
   // ---------------------------------------------------------------- Piraki typing
   const typer = { timer: null, text: '', el: null };
@@ -805,7 +823,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
 
   // ---------------------------------------------------------------- Hardware & Software: cheat-code pages
   function hwCode(id) {
-    st.view = 'hwCode'; renderCw();
+    st.view = 'hwCode'; st.codeId = id; renderCw();
     const cc = HW_CODES.find((c) => c.id === id);
     const i = HW_CODES.indexOf(cc);
     markDone(cc.id);
@@ -1072,5 +1090,5 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     main.querySelector('.print').onclick = () => window.print();
   }
 
-  return { route, refresh, stop: () => { stopRun(); clearInterval(typer.timer); stopVoice(); hwCur.destroy(); if (vidRef) { vidRef.close(); vidRef = null; } } };
+  return { route, refresh, stop: () => { tutor.setVisible(false); stopRun(); clearInterval(typer.timer); stopVoice(); hwCur.destroy(); if (vidRef) { vidRef.close(); vidRef = null; } } };
 }

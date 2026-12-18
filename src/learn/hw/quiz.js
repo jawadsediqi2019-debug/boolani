@@ -183,7 +183,7 @@ export const Q = {
     const s = C.fromDec(v, b);
     const rev = [...s].reverse().join('');
     return q(`${v}${S(10)} = ?${S(b)}`, s, [rev, C.fromDec(v + 1, b), C.fromDec(v - 1, b), C.fromDec(v + 2, b)],
-      `Divide by ${b} again and again and read the remainders from the BOTTOM up: ${C.divSteps(v, b).steps.map((x) => C.DIG[x.r]).join(', ')} → reversed = ${s}. (Reading top-down gives ${rev} — a classic mistake!)`);
+      `Divide by ${b} again and again and read the remainders from the BOTTOM up: ${C.divSteps(v, b).steps.map((x) => C.DIG[x.r]).join(', ')} → reversed = ${s}.${rev !== s ? ` (Reading top-down gives ${rev} — a classic mistake!)` : ''}`);
   },
   fraction() {
     const pairs = [[0.5, '0.1'], [0.25, '0.01'], [0.75, '0.11'], [0.125, '0.001'], [0.375, '0.011'], [0.625, '0.101'], [0.875, '0.111'], [0.8125, '0.1101']];

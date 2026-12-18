@@ -1,0 +1,47 @@
+/* "Have a question?" — Piraki the tutor in Learn */
+.tut-fab { position: fixed; right: 24px; bottom: 22px; z-index: 45; display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; border-radius: 18px; cursor: pointer;
+  border: 1px solid rgba(88, 196, 255, .55); background: rgba(9, 13, 26, .92); color: #e6f4ff; font: 600 14px var(--ui-font); backdrop-filter: blur(10px);
+  box-shadow: 0 0 24px rgba(56, 189, 248, .35), 0 12px 30px -10px rgba(0, 0, 0, .8); transition: transform .2s, box-shadow .2s; animation: tutIn .45s cubic-bezier(.2, .8, .2, 1); }
+.tut-fab[hidden] { display: none; }
+.tut-fab:hover { transform: translateY(-3px); box-shadow: 0 0 32px rgba(56, 189, 248, .55), 0 14px 34px -10px rgba(0, 0, 0, .8); }
+.tut-fab.active { border-color: rgba(124, 240, 255, .9); }
+.tut-face { width: 42px; height: 42px; flex: none; filter: drop-shadow(0 0 8px rgba(56, 189, 248, .5)); }
+.tut-face .bear { width: 100%; height: 100%; }
+.tut-label { white-space: nowrap; }
+.tut-label::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: #3fd68f; box-shadow: 0 0 8px #3fd68f; vertical-align: 1px; animation: blink 2s infinite; }
+@keyframes tutIn { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+.tut-panel { z-index: 46; bottom: 86px; width: 420px; height: min(620px, calc(100vh - 120px)); }
+.tut-panel .boo-avatar { width: 40px; height: 40px; }
+.tut-panel .msg-body { font-size: 14px; line-height: 1.55; }
+.tut-panel .msg-body p { margin: 0 0 8px; }
+.tut-panel .msg-body p:last-child { margin-bottom: 0; }
+.tut-panel .lead { font-weight: 700; color: #eef4ff; }
+.tut-panel .follow { color: #9fb4d9; font-size: 13px; }
+.tut-topic { display: inline-block; margin: 0 0 6px; padding: 2px 9px; border-radius: 999px; background: rgba(88, 196, 255, .14); border: 1px solid rgba(88, 196, 255, .35); color: #9fdcff; font: 600 11.5px var(--ui-font); }
+.tut-pre { margin: 6px 0 8px; padding: 9px 11px; border-radius: 9px; background: #0a0e1a; border: 1px solid #1f2638; font: 12.5px/1.55 var(--code-font); color: #d8e3ff; white-space: pre-wrap; overflow-x: auto; font-variant-ligatures: none; }
+.tut-ans { padding: 8px 11px; border-radius: 9px; background: rgba(63, 214, 143, .1); border: 1px solid rgba(63, 214, 143, .4); color: #c9ffe3; }
+.tut-ans b { color: #fff; }
+.tut-check { color: #8fe3b8; font-size: 13px; }
+.tut-quote { padding: 8px 11px; border-left: 3px solid rgba(88, 196, 255, .6); background: rgba(88, 196, 255, .06); border-radius: 0 8px 8px 0; color: #c9d6f2; font-size: 13.5px; font-style: italic; }
+.tut-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; }
+.tut-cmp > div { padding: 9px 10px; border-radius: 10px; background: #0d1222; border: 1px solid #1f2638; font-size: 13px; }
+.tut-cmp b { display: block; margin-bottom: 4px; color: #9fdcff; }
+.tut-opts { margin: 6px 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.tut-opts li { padding: 6px 9px; border-radius: 8px; background: #0d1222; border: 1px solid #1f2638; }
+.tut-opts b { color: #9fdcff; margin-right: 6px; }
+.tut-tt { overflow-x: auto; margin: 6px 0; }
+.tut-tt table { border-collapse: collapse; font: 13px var(--code-font); }
+.tut-tt th, .tut-tt td { padding: 4px 10px; border: 1px solid #222a3d; text-align: center; }
+.tut-tt th { background: #121a2e; color: #9fdcff; font-weight: 600; }
+.tut-tt td.tut-out { color: #3fd68f; font-weight: 700; }
+.tut-note { align-self: center; font-size: 12px; color: var(--muted); }
+.tut-panel .boo-chips { max-height: 92px; overflow-y: auto; }
+
+@media (max-width: 760px) {
+  .tut-fab { right: auto; left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); padding: 4px 12px 4px 4px; font-size: 13px; }
+  .tut-face { width: 36px; height: 36px; }
+  .tut-panel { left: 8px; right: 8px; width: auto; bottom: calc(68px + env(safe-area-inset-bottom)); height: min(74dvh, 620px); }
+  .tut-cmp { grid-template-columns: 1fr; }
+  body.has-tutor .learn-main { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+}
