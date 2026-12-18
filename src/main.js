@@ -36,7 +36,8 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 
 // ---------------- state ----------------
 const state = {
-  ui: ['en', 'tr', 'fa'].includes(store.get('ui', 'en')) ? store.get('ui', 'en') : 'en',
+  // The site always opens in English (phone, laptop, links). EN/TR/FA can still be switched during a visit.
+  ui: 'en',
   codeLang: null,
   problems: [],
   showWhy: false,     // "Why?" tabs only after pressing Run
@@ -199,8 +200,7 @@ document.addEventListener('click', (e) => {
 });
 
 function setUi(ui) {
-  state.ui = ui;
-  store.set('ui', ui);
+  state.ui = ui;   // not saved: the next visit opens in English again
   applyTexts();
 }
 
@@ -282,6 +282,7 @@ window.addEventListener('pagehide', saveDraft);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
 
 // Old saved code from earlier versions is no longer used: clean it up.
+try { localStorage.removeItem('boolani.ui'); } catch { /* ignore */ }
 try { for (const k of Object.keys(localStorage)) if (k.startsWith('boolani.code.')) localStorage.removeItem(k); } catch { /* ignore */ }
 
 // ---------------- live checking ----------------
