@@ -1,5 +1,5 @@
 // The example programs used by the lessons. Flowcharts AND pseudocode are made from them.
-// Most come straight from the class slides and exam questions.
+// Most are classic exam-style questions.
 
 const S = (id = 's') => ({ k: 'start', id });
 const E = (id = 'e') => ({ k: 'end', id });
@@ -348,7 +348,7 @@ export const PROGRAMS = {
   ],
 };
 
-// The shapes gallery (same table as the slides)
+// The shapes gallery (the standard symbol table)
 export const SHAPES = [
   { id: 'g1', shape: 'terminal', text: 'Start / End', caption: 'Start / End (oval)' },
   { id: 'g2', shape: 'io', text: 'Input / Print', caption: 'Input / Output (parallelogram)' },

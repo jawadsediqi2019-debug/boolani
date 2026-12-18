@@ -5,6 +5,13 @@ import { PROGRAMS, SHAPES } from './programs.js';
 import { FLOW_PARTS, FLOW_LESSONS, CHEAT } from './lessons-flow.js';
 import { PSEUDO_PARTS, PSEUDO_LESSONS, lineNote } from './lessons-pseudo.js';
 import { makeQuestion, TOPICS } from './quiz.js';
+import { HW_PARTS, HW_LESSONS } from './hw/lessons.js';
+import { HW_CODES } from './hw/codes.js';
+import { openVideo, videoLength } from './hw/video.js';
+import { renderWidget } from './hw/widgets.js';
+import { makeHwQuestion, HW_TOPICS, fromCheck } from './hw/quiz.js';
+import { bar } from './hw/core.js';
+import { voice, speak, stopVoice, setVoiceOn, setRate, onVoiceChange } from './voice.js';
 
 const S = {
   learn: 'Learn',
@@ -12,9 +19,18 @@ const S = {
   hubSub: 'Short animated lessons. Piraki explains every step, then you test yourself with endless questions.',
   hubBubble: 'Exam coming? Start with flowcharts!',
   flow: 'Flowcharts',
-  flowDesc: 'From zero to exam-ready: shapes, the 3 flowchart types, decisions, loops, real exam questions and the mistakes teachers look for.',
+  flowDesc: 'From zero to exam-ready: shapes, the 3 flowchart types, decisions, loops, real exam questions and the mistakes examiners look for.',
   pseudo: 'Pseudocode',
-  pseudoDesc: 'The soft rules, the keywords, IF / WHILE / FOR and the 8 class examples (ATM, prime, FizzBuzz…) — next to their flowcharts.',
+  hw: 'Hardware & Software',
+  hwDesc: 'Exam cheat codes that solve any conversion step by step, then number systems, binary math, complements, logic gates, Boolean algebra, K-maps and adders — hands-on.',
+  lessonQuiz: 'Lesson quiz',
+  yourTurn: 'Your turn',
+  pickAnswer: 'Pick an answer to continue',
+  nextQ: 'Next question',
+  voiceOn: 'Voice on',
+  voiceOff: 'Voice off',
+  replay: 'Say it again',
+  pseudoDesc: 'The soft rules, the keywords, IF / WHILE / FOR and 8 classic examples (ATM, prime, FizzBuzz…) — next to their flowcharts.',
   lessons: 'lessons',
   min: 'min',
   start: 'Start learning',
@@ -90,7 +106,14 @@ const METHOD = [
 const BOOK = '<svg class="book-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C3 4.7 3.7 4 4.5 4H10c1.1 0 2 .9 2 2v13c0-.8-.7-1.5-1.5-1.5h-6c-.8 0-1.5-.7-1.5-1.5V5.5Z"/><path d="M21 5.5c0-.8-.7-1.5-1.5-1.5H14c-1.1 0-2 .9-2 2v13c0-.8.7-1.5 1.5-1.5h6c.8 0 1.5-.7 1.5-1.5V5.5Z"/></svg>';
 export { BOOK };
 const FLOW_ICO = '<svg viewBox="0 0 64 64" class="hub-ico"><rect x="20" y="4" width="24" height="10" rx="5"/><path d="M32 14v6"/><polygon points="32,20 46,30 32,40 18,30"/><path d="M46 30h8v18"/><path d="M32 40v6"/><rect x="20" y="46" width="24" height="10" rx="2"/><path d="M54 48v3H44"/></svg>';
+const CHIP_ICO = '<svg viewBox="0 0 64 64" class="hub-ico"><rect x="16" y="16" width="32" height="32" rx="5"/><rect x="25" y="25" width="14" height="14" rx="2"/><path d="M24 16V8M32 16V8M40 16V8M24 56v-8M32 56v-8M40 56v-8M16 24H8M16 32H8M16 40H8M56 24h-8M56 32h-8M56 40h-8"/></svg>';
 const CODE_ICO = '<svg viewBox="0 0 64 64" class="hub-ico"><path d="M10 12h26M10 22h8M24 22h22M18 32h28M18 42h18M10 52h20"/></svg>';
+
+const COURSES = {
+  flowchart: { name: 'flow', list: FLOW_LESSONS, topics: TOPICS.flow, quiz: 'flow' },
+  pseudocode: { name: 'pseudo', list: PSEUDO_LESSONS, topics: TOPICS.pseudo, quiz: 'pseudo' },
+  hardware: { name: 'hw', list: HW_LESSONS, topics: HW_TOPICS, quiz: 'hw' },
+};
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('boolani.learn.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -116,6 +139,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
       ${logoHtml}
       <nav class="crumbs"></nav>
       <div class="spacer"></div>
+      <div class="voice-box"></div>
       <div class="cw-switch"></div>
       <div class="ui-switch"></div>
     </header>
@@ -132,17 +156,23 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function route(path) {
     stopRun();
     clearInterval(typer.timer);
+    stopVoice();
+    hwCur.destroy();
+    if (vidRef) { vidRef.close(); vidRef = null; }
     const [course, sub] = path;
     st.course = course || null;
     if (!course) return hub();
-    if (course !== 'flowchart' && course !== 'pseudocode') return hub();
+    if (!COURSES[course]) return hub();
     if (!sub) return courseMap();
     if (sub === 'quiz') return quizSetup();
     if (sub === 'cheat' && course === 'flowchart') return cheatSheet();
-    const list = course === 'flowchart' ? FLOW_LESSONS : PSEUDO_LESSONS;
+    if (sub === 'cheat' && course === 'hardware') return hwCheat();
+    if (course === 'hardware' && HW_CODES.some((c) => c.id === sub)) return hwCode(sub);
+    const list = COURSES[course].list;
     const idx = list.findIndex((l) => l.id === sub);
     if (idx < 0) return courseMap();
     st.lesson = idx; st.step = 0;
+    if (course === 'hardware') return hwLesson();
     return course === 'flowchart' ? flowLesson() : pseudoLesson();
   }
   function refresh() {
@@ -150,6 +180,9 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     if (!st.view) return;
     if (st.view === 'flowLesson') return flowLesson(true);
     if (st.view === 'pseudoLesson') return pseudoLesson(true);
+    if (st.view === 'hwLesson') return;
+    if (st.view === 'hwCheat') return hwCheat();
+    if (st.view === 'hwCode') return;
     if (st.view === 'quiz') return renderQuestion();
     if (st.view === 'quizEnd') return renderQuizEnd();
     if (st.view === 'quizSetup') return quizSetup();
@@ -163,20 +196,64 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function renderCw() { cwBox.hidden = true; }
 
   // ---------------------------------------------------------------- Piraki typing
-  const typer = { timer: null };
+  const typer = { timer: null, text: '', el: null };
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function talking(on) { section.querySelectorAll('.coach-bear').forEach((b) => b.classList.toggle('talking', on)); }
+  /** Piraki types into the bubble. With the voice on, the typing follows the voice word by word. */
   function say(el, text, instant = false) {
     clearInterval(typer.timer);
-    if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; return; }
+    stopVoice(); talking(false);
+    text = bar(text);
+    typer.text = text; typer.el = el;
+    let speaking = voice.on && voice.supported;
+    let cap = speaking ? 0 : Infinity, got = false, done = false;
+    if (speaking) {
+      talking(true);
+      const tok = speak(text, {
+        onProgress: (i) => { got = true; cap = Math.max(cap, i); },
+        onEnd: () => { cap = Infinity; done = true; talking(false); },
+        onFail: () => { speaking = false; cap = Infinity; talking(false); },
+      });
+      if (!tok) { speaking = false; cap = Infinity; talking(false); }
+    }
+    if (instant || reducedMotion()) { el.textContent = text; el.classList.remove('typing'); return; }
     el.textContent = '';
     el.classList.add('typing');
-    let i = 0;
-    const chars = [...text];
+    let t0 = performance.now(), base = 0;
+    let shown = 0;
+    const cut = (n) => { let k = Math.min(n, text.length); const c = text.charCodeAt(k - 1); if (c >= 0xd800 && c <= 0xdbff) k++; while (k < text.length && /[\u0300-\u036f\ufe0f]/.test(text[k])) k++; return k; };
+    let wasSpeaking = speaking;
     typer.timer = setInterval(() => {
-      i += 2;
-      el.textContent = chars.slice(0, i).join('');
-      if (i >= chars.length) { clearInterval(typer.timer); el.classList.remove('typing'); }
-    }, 16);
+      if (wasSpeaking && !speaking) { wasSpeaking = false; t0 = performance.now(); base = shown; } // no recording → normal typing from here
+      const t = performance.now() - t0;
+      let target;
+      if (speaking && !done) target = got ? cap : Math.min(shown, 6);   // follow the voice exactly
+      else target = base + Math.floor((t / 1000) * 60);
+      if (done) target = Math.max(target, shown + 8);
+      shown = Math.max(shown, target);
+      el.textContent = text.slice(0, cut(shown));
+      if (shown >= text.length) { clearInterval(typer.timer); el.classList.remove('typing'); }
+    }, 30);
     el.onclick = () => { clearInterval(typer.timer); el.textContent = text; el.classList.remove('typing'); };
+  }
+  // the voice switch in the top bar
+  const voiceBox = section.querySelector('.voice-box');
+  function renderVoice() {
+    if (!voice.supported) { voiceBox.hidden = true; return; }
+    voiceBox.innerHTML = `<button type="button" class="voice-btn ${voice.on ? 'on' : ''}" title="Piraki reads the lessons aloud (English)">${voice.on ? '🔊' : '🔇'} <span>${t(voice.on ? 'voiceOn' : 'voiceOff')}</span></button>${voice.on ? `<button type="button" class="voice-rate" title="Speaking speed">${voice.rate}×</button>` : ''}`;
+    voiceBox.querySelector('.voice-btn').onclick = () => {
+      setVoiceOn(!voice.on);
+      if (voice.on && typer.el && typer.el.isConnected) say(typer.el, typer.text);
+      else if (typer.el && typer.el.isConnected) { clearInterval(typer.timer); typer.el.textContent = typer.text; typer.el.classList.remove('typing'); talking(false); }
+    };
+    const rb = voiceBox.querySelector('.voice-rate');
+    if (rb) rb.onclick = () => { const r = [0.85, 1, 1.15, 1.3]; setRate(r[(r.indexOf(voice.rate) + 1) % r.length]); if (typer.el && typer.el.isConnected) say(typer.el, typer.text); };
+  }
+  onVoiceChange(renderVoice);
+  renderVoice();
+  function replayBtn(root) {
+    const b = root.querySelector('.replay');
+    if (b) b.onclick = () => { if (typer.el && typer.el.isConnected) say(typer.el, typer.text); };
   }
 
   // ---------------------------------------------------------------- hub
@@ -208,6 +285,13 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
               <div class="bar"><i style="width:${pp.pct}%"></i></div></div>
             <span class="card-go">→</span>
           </a>
+          <a class="hub-card hw" href="#/learn/hardware">
+            ${CHIP_ICO}
+            <div class="hub-meta"><b>${t('hw')}</b><span>${t('hwDesc')}</span>
+              <small>${HW_LESSONS.length} ${t('lessons')} · ~${mins(HW_LESSONS)} ${t('min')}</small>
+              <div class="bar"><i style="width:${progressOf(HW_LESSONS).pct}%"></i></div></div>
+            <span class="card-go">→</span>
+          </a>
         </div>
       </div>`;
   }
@@ -216,9 +300,11 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function courseMap() {
     st.view = 'course'; renderCw();
     const isFlow = st.course === 'flowchart';
-    const list = isFlow ? FLOW_LESSONS : PSEUDO_LESSONS;
+    const isHw = st.course === 'hardware';
+    const CO = COURSES[st.course];
+    const list = CO.list;
     const base = `#/learn/${st.course}`;
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(isFlow ? 'flow' : 'pseudo') }]);
+    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(CO.name) }]);
     const p = progressOf(list);
     const nextL = list.find((l) => !st.done.has(l.id)) || list[0];
     const row = (l, i) => `
@@ -235,6 +321,15 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
         const html = items.map((l) => row(l, i++)).join('');
         return `<div class="part"><h3><span>${part.id}</span>${esc(L(part.title, ui()))}</h3>${html}</div>`;
       }).join('');
+    } else if (isHw) {
+      let i = 0;
+      body = HW_PARTS.map((part) => {
+        if (part.id === 1) {
+          return `<div class="part codes"><h3><span>${part.id}</span>${esc(part.title)}</h3><p class="part-sub">Open one before the exam: the rules, plus tools that solve any question step by step.</p><div class="code-grid">${HW_CODES.map((c) => `<a class="code-card ${st.done.has(c.id) ? 'done' : ''}" href="${base}/${c.id}"><span class="ci">${c.icon}</span><b>${esc(c.title)}</b>${st.done.has(c.id) ? '<i>✓</i>' : ''}</a>`).join('')}</div></div>`;
+        }
+        const items = HW_LESSONS.filter((l) => l.part === part.id);
+        return `<div class="part"><h3><span>${part.id}</span>${esc(part.title)}</h3>${items.map((l) => row(l, i++)).join('')}</div>`;
+      }).join('');
     } else {
       let i = 0;
       body = PSEUDO_PARTS.map((part) => {
@@ -245,8 +340,8 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     main.innerHTML = `
       <div class="course">
         <div class="course-head">
-          ${isFlow ? FLOW_ICO : CODE_ICO}
-          <div><h1>${t(isFlow ? 'flow' : 'pseudo')}</h1><p>${t(isFlow ? 'flowDesc' : 'pseudoDesc')}</p>
+          ${isFlow ? FLOW_ICO : isHw ? CHIP_ICO : CODE_ICO}
+          <div><h1>${t(CO.name)}</h1><p>${t(CO.name + 'Desc')}</p>
             <div class="bar big"><i style="width:${p.pct}%"></i></div><small>${p.n} / ${p.total} ${t('done')}</small></div>
           <a class="run-btn start-btn" href="${base}/${nextL.id}">▶ ${p.n ? t('cont') : t('start')}</a>
         </div>
@@ -254,7 +349,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
           <div class="parts">${body}</div>
           <div class="side-cards">
             <a class="side-card quiz" href="${base}/quiz"><b>🧠 ${t('quiz')}</b><span>${t('quizDesc')}</span></a>
-            ${isFlow ? `<a class="side-card cheat" href="${base}/cheat"><b>📄 ${t('cheat')}</b><span>${t('cheatDesc')}</span></a>` : ''}
+            ${isFlow || isHw ? `<a class="side-card cheat" href="${base}/cheat"><b>📄 ${t('cheat')}</b><span>${t('cheatDesc')}</span></a>` : ''}
           </div>
         </div>
       </div>`;
@@ -418,7 +513,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
       <div class="player">
         <div class="stage glass"><div class="stage-title"><b>${st.lesson + 1}</b><span>${esc(L(lesson.title, ui()))}</span></div><div class="chart-host"></div></div>
         <aside class="coach glass">
-          <div class="coach-top"><div class="coach-bear">${bear}</div><div class="coach-name">Piraki</div><div class="spacer"></div><span class="step-count"></span></div>
+          <div class="coach-top"><div class="coach-bear">${bear}</div><div class="coach-name">Piraki</div><button type="button" class="replay" title="${t('replay')}">🔁</button><div class="spacer"></div><span class="step-count"></span></div>
           <div class="say-bubble"><p class="say"></p></div>
           <div class="dots"></div>
           <div class="nav-row"><button class="tool-btn prev">‹ ${t('back')}</button><div class="spacer"></div><button class="run-btn next"></button></div>
@@ -428,24 +523,27 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     cur = { key: null };
     main.querySelector('.prev').onclick = () => go(-1);
     main.querySelector('.next').onclick = () => go(1);
+    replayBtn(main);
     updateFlowStep(lesson, k, true);
   }
   function go(d) {
-    const isFlow = st.view === 'flowLesson';
-    const list = isFlow ? FLOW_LESSONS : PSEUDO_LESSONS;
+    const isFlow = st.view === 'flowLesson', isHw = st.view === 'hwLesson';
+    const list = COURSES[st.course].list;
     const lesson = list[st.lesson];
-    const total = isFlow ? lesson.steps.length : pseudoSteps(lesson).length;
+    const total = isFlow ? lesson.steps.length : isHw ? hwSteps(lesson).length : pseudoSteps(lesson).length;
     const n = st.step + d;
     if (n < 0) return;
+    if (isHw && d > 0 && main.querySelector('.next').disabled) return;
     stopRun();
     if (n >= total) {
       markDone(lesson.id);
+      stopVoice();
       const nxt = list[st.lesson + 1];
-      location.hash = nxt ? `#/learn/${st.course}/${nxt.id}` : (isFlow ? '#/learn/flowchart/quiz' : '#/learn/pseudocode/quiz');
+      location.hash = nxt ? `#/learn/${st.course}/${nxt.id}` : `#/learn/${st.course}/quiz`;
       return;
     }
     st.step = n;
-    if (isFlow) updateFlowStep(lesson, n, false); else updatePseudoStep(lesson, n, false);
+    if (isFlow) updateFlowStep(lesson, n, false); else if (isHw) updateHwStep(lesson, n); else updatePseudoStep(lesson, n, false);
   }
   function updateFlowStep(lesson, k, fresh) {
     const step = lesson.steps[k];
@@ -508,7 +606,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
           </div>
         </div>
         <aside class="coach glass">
-          <div class="coach-top"><div class="coach-bear">${bear}</div><div class="coach-name">Piraki</div><div class="spacer"></div><span class="step-count"></span></div>
+          <div class="coach-top"><div class="coach-bear">${bear}</div><div class="coach-name">Piraki</div><button type="button" class="replay" title="${t('replay')}">🔁</button><div class="spacer"></div><span class="step-count"></span></div>
           <div class="say-bubble"><p class="say"></p></div>
           <div class="dots"></div>
           <div class="nav-row"><button class="tool-btn prev">‹ ${t('back')}</button><div class="spacer"></div><button class="run-btn next"></button></div>
@@ -525,6 +623,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     main.querySelector('.pcode').innerHTML = lines.map((l, i) => `<li data-i="${i}" data-id="${l.id}" style="--ind:${l.indent}" dir="${lang === 'fa' ? 'rtl' : 'ltr'}"><span class="ln">${i + 1}</span><code>${esc(l.text)}</code></li>`).join('');
     main.querySelector('.prev').onclick = () => go(-1);
     main.querySelector('.next').onclick = () => go(1);
+    replayBtn(main);
     updatePseudoStep(lesson, Math.min(st.step, pseudoSteps(lesson).length - 1), true);
   }
   function updatePseudoStep(lesson, k) {
@@ -564,10 +663,249 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     } else slot.innerHTML = '';
   }
 
+
+  // ---------------------------------------------------------------- Hardware & Software lesson player
+  let hwCur = { key: null, destroy() {} };
+  let vidRef = null;
+  const playVideo = (id) => { stopVoice(); clearInterval(typer.timer); vidRef = openVideo(id, { bear }); };
+  function hwSteps(lesson) { return [...lesson.steps, { final: true }]; }
+  function hwLesson() {
+    st.view = 'hwLesson'; renderCw();
+    const lesson = HW_LESSONS[st.lesson];
+    const part = HW_PARTS.find((p) => p.id === lesson.part);
+    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('hw'), href: '#/learn/hardware' }, { text: `${st.lesson + 1}. ${lesson.title}` }]);
+    main.dataset.lesson = lesson.id;
+    main.innerHTML = `
+      <div class="player hw-player">
+        <div class="stage glass"><div class="stage-title"><b>${st.lesson + 1}</b><span>${esc(lesson.title)}</span><small class="part-tag">Part ${part.id} · ${esc(part.title)}</small></div>
+          <div class="hw-stage"></div><div class="hw-check" hidden></div></div>
+        <aside class="coach glass">
+          <div class="coach-top"><div class="coach-bear">${bear}</div><div class="coach-name">Piraki</div><button type="button" class="replay" title="${t('replay')}">🔁</button><div class="spacer"></div><span class="step-count"></span></div>
+          <div class="say-bubble"><p class="say"></p></div>
+          <div class="dots"></div>
+          <div class="nav-row"><button class="tool-btn prev">‹ ${t('back')}</button><div class="spacer"></div><button class="run-btn next"></button></div>
+        </aside>
+      </div>`;
+    hwCur.destroy();
+    hwCur = { key: null, destroy() {} };
+    main.querySelector('.prev').onclick = () => go(-1);
+    main.querySelector('.next').onclick = () => go(1);
+    replayBtn(main);
+    updateHwStep(lesson, Math.min(st.step, hwSteps(lesson).length - 1));
+  }
+  function updateHwStep(lesson, k) {
+    const steps = hwSteps(lesson);
+    const s = steps[k];
+    const stage = main.querySelector('.hw-stage'), checkBox = main.querySelector('.hw-check');
+    const next = main.querySelector('.next');
+    // which widget belongs on stage: the last one defined at or before this step
+    let wi = -1;
+    for (let i = 0; i <= k; i++) if (steps[i].w) wi = i;
+    const showStage = !s.check && !s.final;
+    if (showStage) {
+      if (hwCur.key !== `${lesson.id}:${wi}`) {
+        hwCur.destroy();
+        if (wi < 0) {
+          const part = HW_PARTS.find((p) => p.id === lesson.part);
+          stage.innerHTML = `<div class="hw-intro"><div class="hw-intro-n">${st.lesson + 1}</div><h2>${esc(lesson.title)}</h2><p>Part ${part.id} · ${esc(part.title)} · ~${lesson.mins} ${t('min')}</p><div class="hw-intro-ico">${CHIP_ICO}</div></div>`;
+          hwCur = { key: `${lesson.id}:${wi}`, destroy() {} };
+        } else {
+          const r = renderWidget(stage, steps[wi].w);
+          hwCur = { key: `${lesson.id}:${wi}`, destroy: r.destroy };
+        }
+      }
+      stage.hidden = false; checkBox.hidden = true;
+    } else { stage.hidden = true; checkBox.hidden = false; }
+    // Piraki
+    const sayEl = main.querySelector('.say');
+    main.querySelector('.step-count').textContent = `${t('step')} ${k + 1}/${steps.length}`;
+    main.querySelector('.dots').innerHTML = steps.map((x, i) => `<i class="${x.check || x.final ? 'q ' : ''}${i < k ? 'past' : i === k ? 'now' : ''}"></i>`).join('');
+    main.querySelector('.prev').disabled = k === 0;
+    const last = k === steps.length - 1;
+    next.innerHTML = last ? `${t('finish')} ✓` : `${t('next')} ›`;
+    next.disabled = false;
+    if (s.check) {
+      next.disabled = true;
+      say(sayEl, `${s.say || t('yourTurn') + '!'} ${''}`.trim());
+      questionCard(checkBox, fromCheck(s.check), { title: `✋ ${t('yourTurn')}`, onAnswer: (ok, q) => { next.disabled = false; say(sayEl, (ok ? 'Yes! ' : 'Almost! ') + q.explain); } });
+    } else if (s.final) {
+      next.disabled = true;
+      say(sayEl, `Lesson done! 🎉 Now ${lesson.end.length} quick questions to lock it into your memory. They are new every time — come back and try again tomorrow!`);
+      lessonQuiz(checkBox, lesson, () => { next.disabled = false; next.focus({ preventScroll: true }); });
+    } else {
+      say(sayEl, s.say);
+    }
+  }
+  /** One multiple-choice card. onAnswer(ok, q) after the student picks. */
+  function questionCard(host, q, { title = '', onAnswer, small = false } = {}) {
+    host.innerHTML = `
+      <div class="qcard ${small ? 'small' : ''}">
+        ${title ? `<div class="qcard-t">${esc(title)}</div>` : ''}
+        <h3 class="qz-prompt">${esc(q.prompt)}</h3>
+        <div class="qz-visual"></div>
+        <div class="qz-options">${q.options.map((o, i) => `<button class="qz-opt" data-i="${i}"><span class="key">${String.fromCharCode(65 + i)}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+        <div class="qcard-fb" hidden></div>
+      </div>`;
+    const vis = host.querySelector('.qz-visual');
+    if (q.w) renderWidget(vis, q.w, { static: true }); else vis.remove();
+    const opts = [...host.querySelectorAll('.qz-opt')];
+    let answered = false;
+    const pickI = (i) => {
+      if (answered) return;
+      answered = true;
+      const ok = !!q.options[i].ok;
+      opts.forEach((b, j) => { b.disabled = true; if (q.options[j].ok) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
+      const fb = host.querySelector('.qcard-fb');
+      fb.hidden = false; fb.className = `qcard-fb ${ok ? 'ok' : 'no'}`;
+      fb.innerHTML = `<b>${ok ? t('right') : t('wrong')}</b> ${esc(q.explain)}`;
+      if (ok) celebrate(opts[i]);
+      onAnswer && onAnswer(ok, q);
+    };
+    opts.forEach((b, i) => { b.onclick = () => pickI(i); });
+    host._pick = (letter) => { const i = letter.toUpperCase().charCodeAt(0) - 65; if (i >= 0 && i < opts.length) pickI(i); };
+  }
+  function lessonQuiz(host, lesson, onDone) {
+    const gens = lesson.end;
+    let n = 0, right = 0;
+    const ask = () => {
+      const q = makeHwQuestion([gens[n]]);
+      questionCard(host, q, {
+        title: `🧠 ${t('lessonQuiz')} · ${t('question')} ${n + 1} / ${gens.length}`,
+        onAnswer: (ok) => {
+          if (ok) right++;
+          const b = document.createElement('button');
+          b.className = 'run-btn qcard-next';
+          b.textContent = n + 1 < gens.length ? `${t('nextQ')} ›` : `${t('score')} ›`;
+          b.onclick = () => { n++; if (n < gens.length) ask(); else end(); };
+          host.querySelector('.qcard').appendChild(b);
+          b.focus({ preventScroll: true });
+        },
+      });
+    };
+    const end = () => {
+      const pct = right / gens.length;
+      host.innerHTML = `<div class="qcard lq-end"><div class="big-score">${right}<small>/ ${gens.length}</small></div>
+        <p class="end-msg">${pct === 1 ? 'Perfect! This lesson is in your head now. 🏆' : pct >= 0.6 ? 'Nice! One more round and it sticks. 💪' : 'No stress — read the "Remember this" card again and retry. 🌱'}</p>
+        <div class="end-btns"><button class="tool-btn lq-again">↺ New questions</button></div></div>`;
+      host.querySelector('.lq-again').onclick = () => { n = 0; right = 0; ask(); };
+      if (pct === 1) celebrate(host.querySelector('.big-score'));
+      say(main.querySelector('.say'), pct === 1 ? 'Perfect score! Press Finish lesson to go on.' : `${right} out of ${gens.length}. You can try new questions, or press Finish lesson to go on.`);
+      onDone();
+    };
+    ask();
+  }
+  // A, B, C, D keys answer questions
+  document.addEventListener('keydown', (e) => {
+    if (section.hidden || e.target.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!/^[a-dA-D]$/.test(e.key)) return;
+    const box = main.querySelector('.hw-check:not([hidden])');
+    if (box && box._pick) box._pick(e.key);
+  });
+
+
+  // ---------------------------------------------------------------- Hardware & Software: cheat-code pages
+  function hwCode(id) {
+    st.view = 'hwCode'; renderCw();
+    const cc = HW_CODES.find((c) => c.id === id);
+    const i = HW_CODES.indexOf(cc);
+    markDone(cc.id);
+    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('hw'), href: '#/learn/hardware' }, { text: `⚡ ${cc.title}` }]);
+    const prev = HW_CODES[i - 1], next = HW_CODES[i + 1];
+    main.innerHTML = `
+      <div class="code-page">
+        <div class="code-head">
+          <div class="code-title"><span class="ci">${cc.icon}</span><div><small>⚡ Exam cheat code ${i + 1} / ${HW_CODES.length}</small><h1>${esc(cc.title)}</h1>${cc.video ? `<button type="button" class="tool-btn vid-head-btn">🎬 Watch the video · ${videoLength(cc.video)}</button>` : ''}</div></div>
+          <div class="code-coach"><div class="coach-bear">${bear}</div><div class="say-bubble"><p class="say"></p></div><button type="button" class="replay" title="${t('replay')}">🔁</button></div>
+        </div>
+        <div class="code-blocks">${cc.blocks.map((b, k) => `
+          <section class="glass code-block ${b.rules ? 'rules' : ''}" data-k="${k}">
+            <h3>${esc(b.title)}</h3>
+            ${b.rules ? `<ol class="code-rules">${b.rules.map((r) => `<li>${esc(bar(r))}</li>`).join('')}</ol>` : ''}
+            ${b.gatePicker ? '<div class="gp-chips"></div>' : ''}
+            ${b.w || b.gatePicker ? '<div class="code-w"></div>' : ''}
+          </section>`).join('')}</div>
+        <div class="code-nav">
+          ${prev ? `<a class="tool-btn" href="#/learn/hardware/${prev.id}">‹ ${prev.icon} ${esc(prev.title)}</a>` : '<span></span>'}
+          <a class="tool-btn" href="#/learn/hardware">${t('toCourse')}</a>
+          ${next ? `<a class="run-btn" href="#/learn/hardware/${next.id}">${next.icon} ${esc(next.title)} ›</a>` : `<a class="run-btn" href="#/learn/hardware/${HW_LESSONS[0].id}">▶ ${t('start')}</a>`}
+        </div>
+        ${cc.video ? `<button type="button" class="vid-fab" title="Watch Piraki's video"><span class="thumb">${bear}</span><span><b>🎬 Watch: ${esc(cc.title)}</b><small>Piraki explains · ${videoLength(cc.video)}</small></span></button>` : ''}
+      </div>`;
+    const destroyers = [];
+    cc.blocks.forEach((b, k) => {
+      const host = main.querySelector(`.code-block[data-k="${k}"] .code-w`);
+      if (!host) return;
+      if (b.gatePicker) {
+        const draw = (g) => { const r = renderWidget(host, { type: 'circuit', preset: g }); destroyers.push(r.destroy); };
+        const box = main.querySelector(`.code-block[data-k="${k}"] .gp-chips`);
+        box.innerHTML = ['AND', 'OR', 'NOT', 'NAND', 'NOR', 'XOR', 'XNOR', 'BUF'].map((g, j) => `<button type="button" class="${j ? '' : 'on'}" data-g="${g}">${g === 'BUF' ? 'Buffer' : g}</button>`).join('');
+        box.onclick = (e) => { const bt = e.target.closest('button'); if (!bt) return; box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === bt)); draw(bt.dataset.g); };
+        draw('AND');
+      } else destroyers.push(renderWidget(host, b.w).destroy);
+    });
+    hwCur = { key: 'code', destroy: () => destroyers.forEach((d) => d()) };
+    main.querySelectorAll('.vid-fab, .vid-head-btn').forEach((b) => { b.onclick = () => playVideo(cc.video); });
+    replayBtn(main);
+    say(main.querySelector('.say'), cc.say);
+  }
+
+  // ---------------------------------------------------------------- Hardware & Software cheat sheet
+  function hwCheat() {
+    st.view = 'hwCheat'; renderCw();
+    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('hw'), href: '#/learn/hardware' }, { text: t('cheat') }]);
+    const hex = Array.from({ length: 16 }, (_, v) => `<tr><td>${v}</td><td>${v.toString(2).padStart(4, '0')}</td><td>${v.toString(8)}</td><td><b>${v.toString(16).toUpperCase()}</b></td></tr>`).join('');
+    const li = (arr) => `<ul>${arr.map((x) => `<li>${esc(bar(x))}</li>`).join('')}</ul>`;
+    main.innerHTML = `
+      <div class="cheat hw-cheat">
+        <div class="cheat-head"><h1>📄 ${t('cheat')} · ${t('hw')}</h1><button class="tool-btn print">🖨 ${t('print')}</button></div>
+        <div class="hwc-grid">
+          <section class="glass"><h3>Conversions</h3>${li([
+            'Any base → decimal: digit × weight (… b², b¹, b⁰ . b⁻¹ …), then add.',
+            'Decimal → base: DIVIDE the whole part, read remainders UP.',
+            'Fraction → base: MULTIPLY by the base, take whole parts, read DOWN.',
+            'Binary → octal: groups of 3 · binary → hex: groups of 4 (from the point outwards).',
+            'Octal ↔ hex: always go through binary.',
+            'Units: 4 bits = nibble · 8 bits = byte · 16 bits = word · KB = 1024 B, MB = 1024 KB…',
+            'n bits make 2ⁿ values: 0 … 2ⁿ − 1.',
+          ])}</section>
+          <section class="glass"><h3>Dec · Bin · Oct · Hex</h3><table class="hw-table small"><thead><tr><th>Dec</th><th>Bin</th><th>Oct</th><th>Hex</th></tr></thead><tbody>${hex}</tbody></table></section>
+          <section class="glass"><h3>Binary math & complements</h3>${li([
+            '0+0=0 · 0+1=1 · 1+1=10 (carry 1) · 1+1+1=11',
+            '0−1 → borrow: 10 − 1 = 1',
+            '× = shift and add',
+            '(r−1)\'s complement: every digit from the biggest digit (9, 7, 1, F) = (rⁿ − 1) − N',
+            'r\'s complement = (r−1)\'s + 1 = rⁿ − N',
+            '1\'s = flip all bits · 2\'s = flip + 1, or copy up to the first 1 from the right and flip the rest',
+            'A − B = A + r\'s complement of B; extra carry → drop it; no carry → negative',
+          ])}</section>
+          <section class="glass hwc-gates"><h3>Gates</h3><div class="hwc-g"></div>${li(['NAND only: NOT 1 · AND 2 · OR 3 · NOR 4', 'AND: control 1 = enabled, 0 = stuck at 0 · OR: control 0 = enabled, 1 = stuck at 1', 'A⊕0 = A · A⊕1 = ~A · A⊕A = 0 · A⊕~A = 1', 'X through n XORs with 1: n even → X, n odd → ~X'])}</section>
+          <section class="glass"><h3>Boolean laws</h3>${li([
+            'Order: ( ) → NOT → AND → OR',
+            'A + 0 = A · A·1 = A · A + 1 = 1 · A·0 = 0',
+            'A + A = A · A·A = A · A + ~A = 1 · A·~A = 0 · (A′)′ = A',
+            'A(B + C) = AB + AC · A + BC = (A + B)(A + C)',
+            'Absorption: A + AB = A · A(A + B) = A · A + ~AB = A + B',
+            'De Morgan: (A + B)′ = ~A·~B · (AB)′ = ~A + ~B — break the bar, change the sign',
+            'Truth table: n variables → 2ⁿ rows',
+          ])}</section>
+          <section class="glass"><h3>K-maps & adders</h3>${li([
+            'Labels in Gray order: 00 01 11 10. The map wraps around (edges, corners).',
+            'Groups: no zeros · 1, 2, 4, 8, 16 cells · as big and as few as possible · overlap OK · every 1 covered.',
+            'Read a group: same value → keep (1 = A, 0 = ~A); changes → drop.',
+            'Combinational = no memory · Sequential = memory + feedback.',
+            'Half adder: S = A ⊕ B, C = AB.',
+            'Full adder: S = A ⊕ B ⊕ Cin, Co = AB + ACin + BCin = AB + Cin(A ⊕ B).',
+          ])}</section>
+        </div>
+      </div>`;
+    renderWidget(main.querySelector('.hwc-g'), { type: 'gates' });
+    main.querySelector('.print').onclick = () => window.print();
+  }
+
   // keyboard: ← → for lessons
   document.addEventListener('keydown', (e) => {
-    if (section.hidden || (st.view !== 'flowLesson' && st.view !== 'pseudoLesson')) return;
-    if (e.target.closest('input, textarea')) return;
+    if (section.hidden || (st.view !== 'flowLesson' && st.view !== 'pseudoLesson' && st.view !== 'hwLesson')) return;
+    if (e.target.closest('input, textarea, select')) return;
     const rtl = document.documentElement.dir === 'rtl';
     if (e.key === 'ArrowRight') go(rtl ? -1 : 1);
     if (e.key === 'ArrowLeft') go(rtl ? 1 : -1);
@@ -577,13 +915,14 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function quizSetup() {
     st.view = 'quizSetup'; renderCw();
     const isFlow = st.course === 'flowchart';
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(isFlow ? 'flow' : 'pseudo'), href: `#/learn/${st.course}` }, { text: t('quiz') }]);
-    const topics = TOPICS[isFlow ? 'flow' : 'pseudo'];
-    const sel = st.quizPrefs || { count: 10, topic: 'all' };
+    const CO = COURSES[st.course];
+    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(CO.name), href: `#/learn/${st.course}` }, { text: t('quiz') }]);
+    const topics = CO.topics;
+    const sel = (st.quizPrefs && topics.some((x) => x.id === st.quizPrefs.topic)) ? st.quizPrefs : { count: st.quizPrefs?.count ?? 10, topic: 'all' };
     main.innerHTML = `
       <div class="quiz-setup glass">
         <div class="qs-bear">${bear}</div>
-        <h1>🧠 ${t('quiz')} · ${t(isFlow ? 'flow' : 'pseudo')}</h1>
+        <h1>🧠 ${t('quiz')} · ${t(CO.name)}</h1>
         <p class="muted">${t('quizDesc')}</p>
         <div class="qs-group"><span>${t('howMany')}</span><div class="chips count">${[5, 10, 20, 0].map((n) => `<button data-n="${n}" class="${sel.count === n ? 'on' : ''}">${n || '∞ ' + t('endlessQ')}</button>`).join('')}</div></div>
         ${topics.length > 1 ? `<div class="qs-group"><span>${t('topic')}</span><div class="chips topic">${topics.map((tp) => `<button data-t="${tp.id}" class="${sel.topic === tp.id ? 'on' : ''}">${esc(L(tp.name, ui()))}</button>`).join('')}</div></div>` : ''}
@@ -595,14 +934,14 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     if (tp) tp.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; prefs.topic = b.dataset.t; tp.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); };
     main.querySelector('.qs-go').onclick = () => {
       st.quizPrefs = prefs;
-      st.quiz = { course: isFlow ? 'flow' : 'pseudo', topic: prefs.topic, total: prefs.count, n: 0, right: 0, answered: false, q: null };
+      st.quiz = { course: CO.quiz, topic: prefs.topic, total: prefs.count, n: 0, right: 0, answered: false, q: null };
       nextQuestion();
     };
   }
   function nextQuestion() {
     const qz = st.quiz;
     if (qz.total && qz.n >= qz.total) return renderQuizEnd();
-    qz.q = makeQuestion(qz.course, qz.topic);
+    qz.q = qz.course === 'hw' ? makeHwQuestion(qz.topic) : makeQuestion(qz.course, qz.topic);
     qz.qLang = ui();
     qz.n++; qz.answered = false; qz.choice = null;
     renderQuestion();
@@ -612,8 +951,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     if (!qz || !qz.q) return quizSetup();
     st.view = 'quiz'; renderCw();
     const q = qz.q;
-    const isFlow = qz.course === 'flow';
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(isFlow ? 'flow' : 'pseudo'), href: `#/learn/${st.course}` }, { text: t('quiz') }]);
+    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(COURSES[st.course].name), href: `#/learn/${st.course}` }, { text: t('quiz') }]);
     const pct = qz.total ? Math.round(((qz.n - 1) / qz.total) * 100) : 0;
     main.innerHTML = `
       <div class="quiz glass">
@@ -625,7 +963,10 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
       </div>`;
     const vis = main.querySelector('.qz-visual');
     const lang = cwLang();
-    if (q.shape) {
+    if (q.w) {
+      renderWidget(vis, q.w, { static: true });
+      vis.classList.add('hwv');
+    } else if (q.shape) {
       const f = layoutGallery([{ id: 'x', shape: q.shape, text: '', caption: '' }]);
       f.left = -110; f.right = 110; f.bottom = 70;
       drawChart(vis, f).show('all', false);
@@ -731,5 +1072,5 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     main.querySelector('.print').onclick = () => window.print();
   }
 
-  return { route, refresh, stop: () => { stopRun(); clearInterval(typer.timer); } };
+  return { route, refresh, stop: () => { stopRun(); clearInterval(typer.timer); stopVoice(); hwCur.destroy(); if (vidRef) { vidRef.close(); vidRef = null; } } };
 }

@@ -111,10 +111,12 @@ function runJs(code, readLine) {
     return readLine();
   };
   const alert = (msg = '') => out(String(msg) + '\n');
+  // Node-style printing without a new line: process.stdout.write("*")
+  const process = { stdout: { write: (v = '') => { out(format(v)); return true; } }, argv: [], env: {} };
   const offset = functionLineOffset();
   try {
-    const fn = new Function('console', 'prompt', 'alert', 'readline', code);
-    fn(fakeConsole, prompt, alert, () => readLine());
+    const fn = new Function('console', 'prompt', 'alert', 'readline', 'process', code);
+    fn(fakeConsole, prompt, alert, () => readLine(), process);
     flush();
     post({ type: 'exit', code: 0 });
   } catch (e) {

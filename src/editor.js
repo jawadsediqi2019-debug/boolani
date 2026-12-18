@@ -5,8 +5,9 @@ import {
   highlightActiveLineGutter, drawSelection, highlightSpecialChars, rectangularSelection,
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands';
-import { bracketMatching, indentOnInput, syntaxHighlighting, HighlightStyle, StreamLanguage, indentUnit } from '@codemirror/language';
-import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { bracketMatching, indentOnInput, syntaxHighlighting, HighlightStyle, StreamLanguage, indentUnit, indentRange } from '@codemirror/language';
+import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, completeAnyWord, acceptCompletion, completionStatus } from '@codemirror/autocomplete';
+import { COMPLETIONS } from './examples.js';
 import { tags as t } from '@lezer/highlight';
 import { cpp } from '@codemirror/lang-cpp';
 import { python } from '@codemirror/lang-python';
@@ -32,7 +33,7 @@ const highlight = HighlightStyle.define([
 ]);
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '15px', backgroundColor: 'transparent', color: '#e6e9ff' },
+  '&': { height: '100%', fontSize: 'var(--code-size, 15px)', backgroundColor: 'transparent', color: '#e6e9ff' },
   '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, monospace', lineHeight: '1.7' },
   '.cm-content': { padding: '14px 0', caretColor: '#5ce1ff' },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: '#4b5275' },
@@ -40,6 +41,9 @@ const theme = EditorView.theme({
   '.cm-activeLine': { backgroundColor: 'rgba(124,92,255,0.07)' },
   '&.cm-focused .cm-cursor': { borderLeftColor: '#5ce1ff', borderLeftWidth: '2px' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(92,225,255,0.22) !important' },
+  '.cm-tooltip.cm-tooltip-autocomplete': { background: '#141733', border: '1px solid rgba(124,92,255,.5)', borderRadius: '10px', overflow: 'hidden' },
+  '.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px', fontFamily: '"JetBrains Mono", monospace' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: 'rgba(92,225,255,.22)', color: '#fff' },
   '.cm-matchingBracket': { backgroundColor: 'rgba(92,225,255,0.18)', outline: '1px solid rgba(92,225,255,0.4)' },
 }, { dark: true });
 
@@ -123,6 +127,15 @@ const problemField = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+// Word suggestions: the language's common words + every word already in the code.
+let langId = null;
+function wordSource(ctx) {
+  const word = ctx.matchBefore(/[\w.]+/);
+  if (!word || (word.from === word.to && !ctx.explicit) || (word.to - word.from < 2 && !ctx.explicit)) return null;
+  const list = (COMPLETIONS[langId] || []).map((w) => ({ label: w, type: 'keyword', boost: 1 }));
+  return { from: word.from, options: list, validFor: /^[\w.]*$/ };
+}
+
 export function createEditor(parent, { onChange, onWhy, onRun }) {
   whyHandler = onWhy;
   const langComp = new Compartment();
@@ -133,7 +146,10 @@ export function createEditor(parent, { onChange, onWhy, onRun }) {
         lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(),
         indentOnInput(), bracketMatching(), closeBrackets(), rectangularSelection(), highlightActiveLine(),
         indentUnit.of('    '),
+        autocompletion({ override: [wordSource, completeAnyWord], activateOnTyping: true, maxRenderedOptions: 8, icons: false }),
         keymap.of([
+          ...completionKeymap.filter((k) => k.key !== 'Enter'),
+          { key: 'Tab', run: (v) => (completionStatus(v.state) === 'active' ? acceptCompletion(v) : false) },
           { key: 'Mod-Enter', run: () => { onRun(); return true; } },
           ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab,
         ]),
@@ -169,7 +185,14 @@ export function createEditor(parent, { onChange, onWhy, onRun }) {
       }
       view.dispatch({ selection: { anchor: doc.length } });
     },
-    setLanguage(id) { currentLang = languageFor(id) || []; view.dispatch({ effects: langComp.reconfigure(currentLang) }); },
+    // Fix the indentation of the whole program (not for Python: its spaces ARE the code).
+    tidy() {
+      const changes = indentRange(view.state, 0, view.state.doc.length);
+      if (!changes.empty) view.dispatch({ changes });
+      view.focus();
+      return !changes.empty;
+    },
+    setLanguage(id) { langId = id; currentLang = languageFor(id) || []; view.dispatch({ effects: langComp.reconfigure(currentLang) }); },
     // showWhy: the little "Why?" tabs only appear after Run. While typing, only the red boxes show.
     setProblems(problems, label, showWhy = false) {
       whyLabel = label || whyLabel;

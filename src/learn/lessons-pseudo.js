@@ -1,4 +1,4 @@
-// The pseudocode course (English), built from the "Flowcharts and Pseudocodes" slides.
+// The pseudocode course (English), built around common exam examples.
 // Each lesson shows the pseudocode line by line, next to the same program as a flowchart.
 import { pretty } from './flow.js';
 
@@ -24,14 +24,14 @@ export const PSEUDO_LESSONS = [
       s: 'BEGIN — the program starts. Everything between BEGIN and END is pushed in (indented).',
       ask: 'PRINT shows something to the user. Text goes in "quotes". Here we tell the user what to type.',
       in: 'INPUT (or READ / GET) takes a value from the user and stores it in the variable userAge. Note the camelCase name.',
-      out: 'PRINT "text", variable — the text is shown as it is, then the value of userAge. (The slides also write it with +.)',
+      out: 'PRINT "text", variable — the text is shown as it is, then the value of userAge. (Some books also write it with +.)',
     },
-    outro: 'That\'s the input/output example from the slides. In a flowchart, INPUT and PRINT are both parallelograms. Press ▶ Run it and type an age.',
+    outro: 'That\'s the classic input/output example. In a flowchart, INPUT and PRINT are both parallelograms. Press ▶ Run it and type an age.',
   },
   {
     id: 'p-vocab', part: 'A', chart: 'area', mins: 4, run: '6 4',
     title: 'The core vocabulary and operators',
-    intro: 'There is no single official syntax, but good pseudocode uses the same keywords every time. Here is the vocabulary from your slides.',
+    intro: 'There is no single official syntax, but good pseudocode uses the same keywords every time. Here is the standard vocabulary.',
     hints: [
       'Input / Output: INPUT, READ, GET — PRINT, DISPLAY, WRITE.',
       'Math & memory: SET, COMPUTE, INITIALIZE — or simply x = value.',
@@ -40,14 +40,14 @@ export const PSEUDO_LESSONS = [
       'Comparison: == (is equal?), != (not equal?), >, <, >=, <=.  Logic: AND (both true), OR (at least one), NOT (reverses).',
     ],
     notes: {
-      calc: '"area = length * width" — the right side is calculated and stored in area. Some teachers write SET area = … or area ← … — all mean the same thing.',
+      calc: '"area = length * width" — the right side is calculated and stored in area. Some books write SET area = … or area ← … — all mean the same thing.',
     },
     outro: 'A linear program: INPUT → calculation → PRINT. Same as the flowchart on the right — one shape becomes one line.',
   },
   {
     id: 'p-if', part: 'A', chart: 'grade', mins: 4, run: '72',
     title: 'IF … ELSE IF … ELSE',
-    intro: 'Selection is how a program makes choices — the diamond in a flowchart. IF/THEN runs code only when the condition is true; ELSE does something else; ELSE IF chains more conditions. This is the example from the slides.',
+    intro: 'Selection is how a program makes choices — the diamond in a flowchart. IF/THEN runs code only when the condition is true; ELSE does something else; ELSE IF chains more conditions. Here is a classic example.',
     notes: {
       d1: 'IF score >= 90 THEN — the strictest condition comes first.',
       'd2:elseif': 'ELSE IF score >= 50 THEN — only checked when the first answer was No.',
@@ -59,7 +59,7 @@ export const PSEUDO_LESSONS = [
   {
     id: 'p-while', part: 'A', chart: 'pBattery', mins: 4, run: '',
     title: 'WHILE loops',
-    intro: 'A WHILE loop repeats a block as long as a condition is true — great when you don\'t know exactly how many times it will run. This is the battery example from the slides (we start at 5 instead of 100 so it is quick to watch).',
+    intro: 'A WHILE loop repeats a block as long as a condition is true — great when you don\'t know exactly how many times it will run. This is the classic battery example (we start at 5 instead of 100 so it is quick to watch).',
     notes: {
       init: 'Start value BEFORE the loop: batteryLevel = 5.',
       d: 'WHILE batteryLevel > 0 DO — check first; if true, run the lines inside.',
@@ -74,7 +74,7 @@ export const PSEUDO_LESSONS = [
     title: 'FOR loops',
     intro: 'A FOR loop repeats code a specific number of times using a counter. Use FOR when you KNOW how many times; use WHILE when you don\'t.',
     notes: {
-      f: 'FOR counter = 1 TO 10 — the counter starts at 1, goes up by 1 each round, and stops after 10. (The slides also write FOR counter FROM 1 TO 10 DO.)',
+      f: 'FOR counter = 1 TO 10 — the counter starts at 1, goes up by 1 each round, and stops after 10. (Some books write FOR counter FROM 1 TO 10 DO.)',
       'f:end': 'END FOR — back to the top, counter + 1.',
     },
     outro: 'In a flowchart, a FOR loop is drawn as: counter ← 1, a diamond "Is counter <= 10?", the work, and counter ← counter + 1 with an arrow back up. Look at the chart on the right.',
@@ -121,7 +121,7 @@ export const PSEUDO_LESSONS = [
     ],
     notes: {
       flag: 'The flag: we assume the number IS prime until we find a reason it is not.',
-      loop: 'Try every i from 2 to num - 1, but stop early once isPrime becomes false. (The slides use FOR with BREAK — this WHILE does the same without BREAK.)',
+      loop: 'Try every i from 2 to num - 1, but stop early once isPrime becomes false. (Many books use FOR with BREAK — this WHILE does the same without BREAK.)',
       d2: 'num MOD i == 0 means i divides num exactly → not prime.',
       d3: 'Only now, after the loop, we decide what to print.',
     },
@@ -161,7 +161,7 @@ export const PSEUDO_LESSONS = [
   {
     id: 'p-fizz', part: 'B', chart: 'fizz', mins: 5, run: '',
     title: 'Example 6: FizzBuzz',
-    intro: 'Task: print the numbers (the slides use 1 to 50, we use 1 to 15) but print "Fizz" for multiples of 3, "Buzz" for multiples of 5 and "FizzBuzz" for multiples of both.',
+    intro: 'Task: print the numbers (the classic version goes to 50 — we use 1 to 15) but print "Fizz" for multiples of 3, "Buzz" for multiples of 5 and "FizzBuzz" for multiples of both.',
     hints: [
       'Hint: order IF / ELSE IF from the MOST restrictive condition to the least restrictive.',
       'Watch out: check "divisible by 3 AND by 5" FIRST. If you check 3 first, 15 prints "Fizz" and the rest is skipped.',

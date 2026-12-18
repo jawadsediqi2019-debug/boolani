@@ -2,7 +2,7 @@
 import { parse } from 'acorn';
 import { findMissingCommas, tokenEnd, shorten, closestName } from './common.js';
 
-const JS_GLOBALS = ['console', 'prompt', 'alert', 'Math', 'Number', 'String', 'parseInt', 'parseFloat', 'Array', 'JSON'];
+const JS_GLOBALS = ['console', 'prompt', 'alert', 'readline', 'process', 'Math', 'Number', 'String', 'parseInt', 'parseFloat', 'Array', 'JSON'];
 
 const JS_COMMA_OPTS = { quotes: ['"', "'", '`'], lineComment: '//', blockComments: true, skipHashLines: false };
 

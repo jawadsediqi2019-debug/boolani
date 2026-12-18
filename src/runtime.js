@@ -148,7 +148,14 @@ export class Engines {
     try {
       if (lang === 'c' || lang === 'cpp') {
         h.onStatus('compiling');
-        const r = await this._call('clang', { cmd: 'compile', lang, code });
+        // Same code as a moment ago (e.g. Code Practice testing it several times)? Reuse the build.
+        this.builds = this.builds || new Map();
+        const key = lang + '\u0000' + code;
+        let r = this.builds.get(key);
+        if (!r) {
+          r = await this._call('clang', { cmd: 'compile', lang, code });
+          if (r && r.ok) { this.builds.set(key, r); if (this.builds.size > 6) this.builds.delete(this.builds.keys().next().value); }
+        }
         if (run.done) return;
         const problems = analyzeC(code, r.stderr || '', lang);
         if (!r.ok) {
