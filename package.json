@@ -5,7 +5,7 @@
   "scripts": {
     "postinstall": "node scripts/copy-pyodide.mjs",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/seo-build.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

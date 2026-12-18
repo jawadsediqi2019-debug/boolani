@@ -20,6 +20,8 @@ import { explain } from './helper/catalog.js';
 import { Engines } from './runtime.js';
 import { createLearn, BOOK } from './learn/index.js';
 import { initPhone } from './phone.js';
+import { navigate, routeHash, ROUTE_EVENT } from './nav.js';
+import { applyMeta } from './seo.js';
 import { renderHub, createPanel, codeToOpen, rememberCode, lessonById, PRACTICE_LANGS } from './practice/index.js';
 
 // ---------------- small helpers ----------------
@@ -55,7 +57,7 @@ app.innerHTML = `
 
   <section id="home" class="screen">
     <header class="topbar home-bar">
-      <a class="logo" href="#/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>
+      <a class="logo" href="/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>
       <div class="spacer"></div>
       <div class="ui-switch"></div>
     </header>
@@ -65,13 +67,13 @@ app.innerHTML = `
         <h1 class="rise" style="--r:1" data-i18n-html="heroTitle"></h1>
         <p class="hero-sub rise" style="--r:2" data-i18n="heroSub"></p>
         <div class="paths rise" style="--r:3">
-          <a class="path p-practice" href="#/practice">
+          <a class="path p-practice" href="/practice">
             <span class="path-top"><span class="path-ico code-ico">&lt;/&gt;</span><span class="path-arrow">→</span></span>
             <b data-i18n="practiceBtn"></b>
             <small data-i18n="practiceBtnSub"></small>
             <span class="path-meta" data-i18n="practiceMeta"></span>
           </a>
-          <a class="path p-learn" href="#/learn">
+          <a class="path p-learn" href="/learn">
             <span class="path-top"><span class="path-ico">${BOOK}</span><span class="path-arrow">→</span></span>
             <b data-i18n="learnBtn"></b>
             <small data-i18n="learnBtnSub"></small>
@@ -95,8 +97,8 @@ app.innerHTML = `
 
   <section id="ide" class="screen" hidden>
     <header class="topbar ide-bar">
-      <a class="logo small" href="#/" title=""><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>
-      <a class="pr-back" href="#/practice">← Code Practice</a>
+      <a class="logo small" href="/" title=""><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>
+      <a class="pr-back" href="/practice">← Code Practice</a>
       <div class="lang-picker">
         <button class="lang-current"></button>
         <div class="lang-menu"></div>
@@ -161,11 +163,11 @@ const home = $('#home');
 const ide = $('#ide');
 const learnEl = $('#learn');
 const practiceEl = $('#practice');
-const LOGO_SMALL = '<a class="logo small" href="#/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>';
+const LOGO_SMALL = '<a class="logo small" href="/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>';
 const learn = createLearn(learnEl, {
   getUi: () => state.ui,
   bear: BEAR_SVG,
-  logoHtml: '<a class="logo small" href="#/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>',
+  logoHtml: '<a class="logo small" href="/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>',
 });
 
 // ---------------- language cards ----------------
@@ -182,7 +184,7 @@ $('.cards').addEventListener('click', (e) => {
   if (!b) return;
   const l = langInfo(b.dataset.lang);
   if (!l.ready) { toast(t(state.ui, 'csharpSoon')); return; }
-  location.hash = '#/' + l.id;
+  navigate('/' + l.id);
 });
 
 // ---------------- UI language switch ----------------
@@ -509,7 +511,7 @@ async function unsqueeze(s) {
 }
 $('.share-btn').onclick = async () => {
   const code = await squeeze(editor.getCode());
-  const url = `${location.origin}${location.pathname}#/${state.codeLang}?code=${code}`;
+  const url = `${location.origin}/${state.codeLang}?code=${code}`;
   try { await navigator.clipboard.writeText(url); toast(t(state.ui, 'linkCopied')); }
   catch { prompt(t(state.ui, 'linkShow'), url); }
 };
@@ -558,7 +560,7 @@ async function openFile(file) {
     saveDraft();
     pendingFile = { lang, code, name: file.name };
     state.codeLang = null;
-    location.hash = '#/' + lang;
+    navigate('/' + lang);
   }
 }
 $('.save-btn').onclick = () => saveFile();
@@ -581,16 +583,16 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'o') { e.preventDefault(); $('.file-input').click(); }
 });
 
-// A shared link: #/python?code=...
+// A shared link: /python?code=...
 async function openShared() {
-  const m = location.hash.match(/[?&]code=([\w-]+)/);
+  const m = location.search.match(/[?&]code=([\w-]+)/);
   if (!m) return false;
   try {
     const code = await unsqueeze(m[1]);
     editor.setCode(code);
     terminal.clear();
     terminal.system(t(state.ui, 'sharedOpened'), 'hint');
-    history.replaceState(null, '', `#/${state.codeLang}`);
+    history.replaceState(null, '', `/${state.codeLang}`);
     return true;
   } catch { return false; }
 }
@@ -618,7 +620,7 @@ $('.lang-menu').addEventListener('click', (e) => {
   if (!b) return;
   const l = langInfo(b.dataset.pick);
   if (!l.ready) { toast(t(state.ui, 'csharpSoon')); return; }
-  location.hash = state.practice ? `#/practice/${l.id}/${state.practice.id}` : '#/' + l.id;
+  navigate(state.practice ? `/practice/${l.id}/${state.practice.id}` : '/' + l.id);
 });
 
 // ---------------- Code Practice ----------------
@@ -684,7 +686,8 @@ function openLanguage(id, opts = {}) {
 
 function route() {
   saveDraft();
-  const pm = location.hash.match(/^#\/practice(?:\/(\w+)\/([\w-]+))?/);
+  applyMeta(location.pathname);
+  const pm = routeHash().match(/^#\/practice(?:\/(\w+)\/([\w-]+))?/);
   if (pm) {
     if (engines.running) engines.stop(true);
     learnEl.hidden = true; learn.stop(); boo.close();
@@ -712,23 +715,23 @@ function route() {
   }
   practiceEl.hidden = true;
   if (state.practice) { state.practice = null; panel.close(); ide.classList.remove('practicing'); state.codeLang = null; }
-  if (/^#\/learn\b/.test(location.hash)) {
+  if (/^#\/learn\b/.test(routeHash())) {
     if (engines.running) engines.stop(true);
     home.hidden = true; ide.hidden = true; learnEl.hidden = false; app.classList.add('in-ide');
     state.codeLang = null; boo.close();
     phoneUi.screen('learn');
-    learn.route(location.hash.replace(/^#\/learn\/?/, '').split('/').filter(Boolean));
+    learn.route(location.pathname.replace(/^\/learn\/?/, '').split('/').filter(Boolean));
     renderSwitches();
     return;
   }
   learnEl.hidden = true; learn.stop();
-  const id = (location.hash.match(/^#\/(\w+)/) || [])[1];
+  const id = (routeHash().match(/^#\/(\w+)/) || [])[1];
   const l = id && langInfo(id);
   if (l && l.ready) {
     home.hidden = true; ide.hidden = false; app.classList.add('in-ide');
     phoneUi.screen('ide');
     if (state.codeLang !== id) { openLanguage(id); phoneUi.tab('code'); }
-    else if (/[?&]code=/.test(location.hash)) openShared();
+    else if (/[?&]code=/.test(location.search)) openShared();
   } else {
     if (l && !l.ready) toast(t(state.ui, 'csharpSoon'));
     if (engines.running) engines.stop(true);
@@ -738,7 +741,7 @@ function route() {
     boo.close();
   }
 }
-window.addEventListener('hashchange', route);
+window.addEventListener(ROUTE_EVENT, route);
 
 let toastTimer = null;
 function toast(msg) {

@@ -64,7 +64,7 @@ export function codeToOpen(lang, id) {
 export function rememberCode(lang, id, code) { saveLesson(lang, id, { code }); }
 
 // =====================================================================
-// The lesson list screen: #/practice
+// The lesson list screen: /practice
 // =====================================================================
 export function renderHub(el, { logoHtml, lang }) {
   const total = (l) => PRACTICE.reduce((n, x) => n + x.steps.length, 0) && PRACTICE.reduce((n, x) => n + Math.min(doneSteps(l, x.id), x.steps.length), 0);
@@ -84,7 +84,7 @@ export function renderHub(el, { logoHtml, lang }) {
           <h1>Code <span class="grad">Practice</span></h1>
           <p>Build real programs step by step. You write the code — Piraki shows an example, checks your program with tests and helps when something is wrong.</p>
         </div>
-        <a class="pr-continue" href="#/practice/${lang}/${next.id}"><span>${next.icon}</span><span><small>${doneSteps(lang, next.id) ? 'Continue' : 'Start with'}</small><b>${esc(next.title)}</b></span><span class="arrow">→</span></a>
+        <a class="pr-continue" href="/practice/${lang}/${next.id}"><span>${next.icon}</span><span><small>${doneSteps(lang, next.id) ? 'Continue' : 'Start with'}</small><b>${esc(next.title)}</b></span><span class="arrow">→</span></a>
       </div>
       <div class="pr-langs">
         ${ORDER.map((l) => {
@@ -100,7 +100,7 @@ export function renderHub(el, { logoHtml, lang }) {
             ${PRACTICE.filter((x) => x.part === part.id).map((x) => {
               const d = Math.min(doneSteps(lang, x.id), x.steps.length);
               const n = PRACTICE.indexOf(x) + 1;
-              return `<a class="pr-card ${d >= x.steps.length ? 'done' : d ? 'started' : ''}" href="#/practice/${lang}/${x.id}">
+              return `<a class="pr-card ${d >= x.steps.length ? 'done' : d ? 'started' : ''}" href="/practice/${lang}/${x.id}">
                 <span class="pr-ico">${x.icon}</span>
                 <span class="pr-txt"><small>Lesson ${n}</small><b>${esc(x.title)}</b><em>${esc(x.about)}</em></span>
                 <span class="pr-steps">${x.steps.map((_, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</span>
@@ -113,7 +113,7 @@ export function renderHub(el, { logoHtml, lang }) {
 }
 
 // =====================================================================
-// The lesson panel next to the editor: #/practice/<lang>/<lesson>
+// The lesson panel next to the editor: /practice/<lang>/<lesson>
 // =====================================================================
 export function createPanel(el, ctx) {
   // ctx: { editor, engines, toast, setProblems(list, fromRun), celebrate(), ensureEngine(lang) }
@@ -217,8 +217,8 @@ export function createPanel(el, ctx) {
           <div class="pp-trophy">🏆</div>
           <h2>Lesson complete!</h2>
           <p class="pp-p">You built <b>${esc(lesson.title)}</b> in ${NAMES[lang]} — all by yourself. Press ▶ Run and play with your program, or change it and see what happens.</p>
-          ${nxt ? `<a class="pp-go big" href="#/practice/${lang}/${nxt.id}">Next: ${nxt.icon} ${esc(nxt.title)} <span>→</span></a>` : '<p class="pp-p"><b>You finished every lesson! 🎉</b></p>'}
-          <a class="pp-link" href="#/practice">← All lessons</a>
+          ${nxt ? `<a class="pp-go big" href="/practice/${lang}/${nxt.id}">Next: ${nxt.icon} ${esc(nxt.title)} <span>→</span></a>` : '<p class="pp-p"><b>You finished every lesson! 🎉</b></p>'}
+          <a class="pp-link" href="/practice">← All lessons</a>
           <button class="pp-link" data-go="1">↺ Do this lesson again</button>
         </div>`;
       return;

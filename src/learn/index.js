@@ -13,6 +13,7 @@ import { makeHwQuestion, HW_TOPICS, fromCheck } from './hw/quiz.js';
 import { bar } from './hw/core.js';
 import { voice, speak, stopVoice, setVoiceOn, setRate, onVoiceChange } from './voice.js';
 import { createTutor } from './tutor/tutor.js';
+import { navigate } from '../nav.js';
 import './tutor/tutor.css';
 
 const S = {
@@ -203,7 +204,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   const tutor = createTutor(section, {
     bear,
     getContext() {
-      const course = st.course || (location.hash.match(/#\/learn\/(\w+)/) || [])[1] || null;
+      const course = st.course || (location.pathname.match(/\/learn\/(\w+)/) || [])[1] || null;
       let lessonId = null, lessonTitle = null, part = null;
       if (st.view === 'hwLesson') { const l = HW_LESSONS[st.lesson]; lessonId = l.id; lessonTitle = l.title; part = l.part; }
       else if (st.view === 'flowLesson') { const l = FLOW_LESSONS[st.lesson]; lessonId = l.id; lessonTitle = L(l.title, 'en'); }
@@ -289,21 +290,21 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
           <p>${t('hubSub')}</p>
         </div>
         <div class="hub-cards">
-          <a class="hub-card hw" href="#/learn/hardware">
+          <a class="hub-card hw" href="/learn/hardware">
             ${CHIP_ICO}
             <div class="hub-meta"><b>${t('hw')}</b><span>${t('hwDesc')}</span>
               <small>${HW_LESSONS.length} ${t('lessons')} · ~${mins(HW_LESSONS)} ${t('min')}</small>
               <div class="bar"><i style="width:${progressOf(HW_LESSONS).pct}%"></i></div></div>
             <span class="card-go">→</span>
           </a>
-          <a class="hub-card flow" href="#/learn/flowchart">
+          <a class="hub-card flow" href="/learn/flowchart">
             ${FLOW_ICO}
             <div class="hub-meta"><b>${t('flow')}</b><span>${t('flowDesc')}</span>
               <small>${FLOW_LESSONS.length} ${t('lessons')} · ~${mins(FLOW_LESSONS)} ${t('min')}</small>
               <div class="bar"><i style="width:${pf.pct}%"></i></div></div>
             <span class="card-go">→</span>
           </a>
-          <a class="hub-card pseudo" href="#/learn/pseudocode">
+          <a class="hub-card pseudo" href="/learn/pseudocode">
             ${CODE_ICO}
             <div class="hub-meta"><b>${t('pseudo')}</b><span>${t('pseudoDesc')}</span>
               <small>${PSEUDO_LESSONS.length} ${t('lessons')} · ~${mins(PSEUDO_LESSONS)} ${t('min')}</small>
@@ -321,8 +322,8 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     const isHw = st.course === 'hardware';
     const CO = COURSES[st.course];
     const list = CO.list;
-    const base = `#/learn/${st.course}`;
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(CO.name) }]);
+    const base = `/learn/${st.course}`;
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t(CO.name) }]);
     const p = progressOf(list);
     const nextL = list.find((l) => !st.done.has(l.id)) || list[0];
     const row = (l, i) => `
@@ -524,7 +525,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     const lesson = FLOW_LESSONS[st.lesson];
     const total = lesson.steps.length;
     const k = Math.min(st.step, total - 1);
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('flow'), href: '#/learn/flowchart' }, { text: `${st.lesson + 1}. ${L(lesson.title, ui())}` }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t('flow'), href: '/learn/flowchart' }, { text: `${st.lesson + 1}. ${L(lesson.title, ui())}` }]);
     if (!rerender && main.querySelector('.player') && main.dataset.lesson === lesson.id) return updateFlowStep(lesson, k, false);
     main.dataset.lesson = lesson.id;
     main.innerHTML = `
@@ -557,7 +558,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
       markDone(lesson.id);
       stopVoice();
       const nxt = list[st.lesson + 1];
-      location.hash = nxt ? `#/learn/${st.course}/${nxt.id}` : `#/learn/${st.course}/quiz`;
+      navigate(nxt ? `/learn/${st.course}/${nxt.id}` : `/learn/${st.course}/quiz`);
       return;
     }
     st.step = n;
@@ -612,7 +613,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function pseudoLesson(rerender = false) {
     st.view = 'pseudoLesson'; renderCw();
     const lesson = PSEUDO_LESSONS[st.lesson];
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('pseudo'), href: '#/learn/pseudocode' }, { text: `${st.lesson + 1}. ${L(lesson.title, ui())}` }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t('pseudo'), href: '/learn/pseudocode' }, { text: `${st.lesson + 1}. ${L(lesson.title, ui())}` }]);
     main.dataset.lesson = lesson.id;
     main.innerHTML = `
       <div class="player pseudo-player">
@@ -691,7 +692,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     st.view = 'hwLesson'; renderCw();
     const lesson = HW_LESSONS[st.lesson];
     const part = HW_PARTS.find((p) => p.id === lesson.part);
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('hw'), href: '#/learn/hardware' }, { text: `${st.lesson + 1}. ${lesson.title}` }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t('hw'), href: '/learn/hardware' }, { text: `${st.lesson + 1}. ${lesson.title}` }]);
     main.dataset.lesson = lesson.id;
     main.innerHTML = `
       <div class="player hw-player">
@@ -827,7 +828,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     const cc = HW_CODES.find((c) => c.id === id);
     const i = HW_CODES.indexOf(cc);
     markDone(cc.id);
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('hw'), href: '#/learn/hardware' }, { text: `⚡ ${cc.title}` }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t('hw'), href: '/learn/hardware' }, { text: `⚡ ${cc.title}` }]);
     const prev = HW_CODES[i - 1], next = HW_CODES[i + 1];
     main.innerHTML = `
       <div class="code-page">
@@ -843,9 +844,9 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
             ${b.w || b.gatePicker ? '<div class="code-w"></div>' : ''}
           </section>`).join('')}</div>
         <div class="code-nav">
-          ${prev ? `<a class="tool-btn" href="#/learn/hardware/${prev.id}">‹ ${prev.icon} ${esc(prev.title)}</a>` : '<span></span>'}
-          <a class="tool-btn" href="#/learn/hardware">${t('toCourse')}</a>
-          ${next ? `<a class="run-btn" href="#/learn/hardware/${next.id}">${next.icon} ${esc(next.title)} ›</a>` : `<a class="run-btn" href="#/learn/hardware/${HW_LESSONS[0].id}">▶ ${t('start')}</a>`}
+          ${prev ? `<a class="tool-btn" href="/learn/hardware/${prev.id}">‹ ${prev.icon} ${esc(prev.title)}</a>` : '<span></span>'}
+          <a class="tool-btn" href="/learn/hardware">${t('toCourse')}</a>
+          ${next ? `<a class="run-btn" href="/learn/hardware/${next.id}">${next.icon} ${esc(next.title)} ›</a>` : `<a class="run-btn" href="/learn/hardware/${HW_LESSONS[0].id}">▶ ${t('start')}</a>`}
         </div>
         ${cc.video ? `<button type="button" class="vid-fab" title="Watch Piraki's video"><span class="thumb">${bear}</span><span><b>🎬 Watch: ${esc(cc.title)}</b><small>Piraki explains · ${videoLength(cc.video)}</small></span></button>` : ''}
       </div>`;
@@ -870,7 +871,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   // ---------------------------------------------------------------- Hardware & Software cheat sheet
   function hwCheat() {
     st.view = 'hwCheat'; renderCw();
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('hw'), href: '#/learn/hardware' }, { text: t('cheat') }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t('hw'), href: '/learn/hardware' }, { text: t('cheat') }]);
     const hex = Array.from({ length: 16 }, (_, v) => `<tr><td>${v}</td><td>${v.toString(2).padStart(4, '0')}</td><td>${v.toString(8)}</td><td><b>${v.toString(16).toUpperCase()}</b></td></tr>`).join('');
     const li = (arr) => `<ul>${arr.map((x) => `<li>${esc(bar(x))}</li>`).join('')}</ul>`;
     main.innerHTML = `
@@ -934,7 +935,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     st.view = 'quizSetup'; renderCw();
     const isFlow = st.course === 'flowchart';
     const CO = COURSES[st.course];
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(CO.name), href: `#/learn/${st.course}` }, { text: t('quiz') }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t(CO.name), href: `/learn/${st.course}` }, { text: t('quiz') }]);
     const topics = CO.topics;
     const sel = (st.quizPrefs && topics.some((x) => x.id === st.quizPrefs.topic)) ? st.quizPrefs : { count: st.quizPrefs?.count ?? 10, topic: 'all' };
     main.innerHTML = `
@@ -969,7 +970,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
     if (!qz || !qz.q) return quizSetup();
     st.view = 'quiz'; renderCw();
     const q = qz.q;
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t(COURSES[st.course].name), href: `#/learn/${st.course}` }, { text: t('quiz') }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t(COURSES[st.course].name), href: `/learn/${st.course}` }, { text: t('quiz') }]);
     const pct = qz.total ? Math.round(((qz.n - 1) / qz.total) * 100) : 0;
     main.innerHTML = `
       <div class="quiz glass">
@@ -1041,7 +1042,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
         <div class="end-btns">
           <button class="run-btn more">${t('more')}</button>
           <button class="tool-btn again">${t('again')}</button>
-          <a class="tool-btn" href="#/learn/${st.course}">${t('toCourse')}</a>
+          <a class="tool-btn" href="/learn/${st.course}">${t('toCourse')}</a>
         </div>
       </div>`;
     main.querySelector('.more').onclick = () => { qz.total = qz.n + 5; nextQuestion(); };
@@ -1066,7 +1067,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
   function cheatSheet() {
     st.view = 'cheat'; renderCw();
     markDone(CHEAT.id);
-    setCrumbs([{ text: t('learn'), href: '#/learn' }, { text: t('flow'), href: '#/learn/flowchart' }, { text: t('cheat') }]);
+    setCrumbs([{ text: t('learn'), href: '/learn' }, { text: t('flow'), href: '/learn/flowchart' }, { text: t('cheat') }]);
     const lang = cwLang();
     main.innerHTML = `
       <div class="cheat">

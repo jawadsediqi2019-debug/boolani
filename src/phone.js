@@ -89,17 +89,17 @@ export function initPhone({ ide, editor, t, getUi, bearSvg, langs }) {
     const ui = getUi();
     sheet.innerHTML = `<div class="pk-sheet-in" dir="${ui === 'fa' ? 'rtl' : 'ltr'}">
       <div class="pk-sheet-top"><span class="pk-sheet-face">${bearSvg}</span><div><b>${t(ui, 'imPiraki')}</b><small>${t(ui, 'pkWhere')}</small></div><button class="pk-x" aria-label="Close">✕</button></div>
-      <a class="pk-go p" href="#/practice"><span>&lt;/&gt;</span><div><b>${t(ui, 'practiceBtn')}</b><small>${t(ui, 'practiceBtnSub')}</small></div></a>
-      <a class="pk-go l" href="#/learn"><span>📖</span><div><b>${t(ui, 'learnBtn')}</b><small>${t(ui, 'learnBtnSub')}</small></div></a>
+      <a class="pk-go p" href="/practice"><span>&lt;/&gt;</span><div><b>${t(ui, 'practiceBtn')}</b><small>${t(ui, 'practiceBtnSub')}</small></div></a>
+      <a class="pk-go l" href="/learn"><span>📖</span><div><b>${t(ui, 'learnBtn')}</b><small>${t(ui, 'learnBtnSub')}</small></div></a>
       <div class="pk-langs-h">${t(ui, 'pickLang')}</div>
-      <div class="pk-langs">${langs.map((l) => `<a href="#/${l.id}" style="--c:${l.color}"><span dir="ltr">${l.badge}</span>${l.name}</a>`).join('')}</div>
-      <a class="pk-home" href="#/">⌂ ${t(ui, 'home')}</a></div>`;
+      <div class="pk-langs">${langs.map((l) => `<a href="/${l.id}" style="--c:${l.color}"><span dir="ltr">${l.badge}</span>${l.name}</a>`).join('')}</div>
+      <a class="pk-home" href="/">⌂ ${t(ui, 'home')}</a></div>`;
   }
   const open = () => { renderSheet(); sheet.classList.add('open'); };
   const close = () => sheet.classList.remove('open');
   fab.onclick = open;
   sheet.addEventListener('click', (e) => { if (e.target === sheet || e.target.closest('.pk-x, a')) close(); });
-  window.addEventListener('hashchange', close);
+  window.addEventListener('boolani:route', close);
 
   function screen(name) {
     // name: 'home' | 'ide' | 'practice' | 'learn'
