@@ -263,6 +263,7 @@ export function createPanel(el, ctx) {
   function result(html, kind) {
     const box = el.querySelector('.pp-result');
     if (!box) return;
+    if (ctx.show && kind) ctx.show('lesson');
     box.className = 'pp-result ' + (kind || '');
     box.innerHTML = html;
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -273,6 +274,7 @@ export function createPanel(el, ctx) {
     const st = lesson.steps[view - 1];
     const code = ctx.editor.getCode();
     busy = true;
+    if (ctx.show) ctx.show('lesson');
     const btn = el.querySelector('[data-check]');
     if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Checking…'; }
     try {
@@ -356,8 +358,8 @@ export function createPanel(el, ctx) {
       else goStep(k, { fresh: confirm(`Load the starting code of step ${k}? (OK = start that step again, Cancel = just read it)`) });
     }
     else if (b.matches('[data-check]')) check();
-    else if (b.matches('[data-where]')) { if (!ctx.editor.gotoMarker(view)) ctx.toast('The ✏️ line is gone — just write your code in main.'); }
-    else if (b.matches('[data-piece]')) givePiece();
+    else if (b.matches('[data-where]')) { ctx.show && ctx.show('code'); if (!ctx.editor.gotoMarker(view)) ctx.toast('The ✏️ line is gone — just write your code in main.'); }
+    else if (b.matches('[data-piece]')) { ctx.show && ctx.show('code'); givePiece(); }
     else if (b.matches('[data-run]')) ctx.run();
     else if (b.matches('[data-hint]')) { hintN++; renderHints(); }
     else if (b.matches('[data-reset]')) {

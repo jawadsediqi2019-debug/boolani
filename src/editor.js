@@ -274,6 +274,8 @@ export function createEditor(parent, { onChange, onWhy, onRun }) {
       return n >= 1 && n <= doc.lines ? doc.line(n).text : '';
     },
     focus: () => view.focus(),
+    // Type text at the cursor (phone symbol bar).
+    insert(text) { view.dispatch(view.state.replaceSelection(text)); view.dispatch({ scrollIntoView: true }); view.focus(); },
     // Code Practice: show Piraki's instruction box above the "✏️ Step N" line (null = hide).
     setGuide(g) { guide = g; view.dispatch({ effects: setGuideEffect.of(g) }); },
     // Put the cursor at the end of the step's marker line and bring it into view.

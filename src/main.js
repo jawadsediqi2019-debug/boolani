@@ -18,6 +18,7 @@ import { createBoo, BEAR_SVG, BEAR_DEFS, BEAR_STANDALONE, ICON } from './boo.js'
 import { explain } from './helper/catalog.js';
 import { Engines } from './runtime.js';
 import { createLearn, BOOK } from './learn/index.js';
+import { initPhone } from './phone.js';
 import { renderHub, createPanel, codeToOpen, rememberCode, lessonById, PRACTICE_LANGS } from './practice/index.js';
 
 // ---------------- small helpers ----------------
@@ -84,6 +85,7 @@ app.innerHTML = `
       </div>
       <div class="hero-right">
         <div class="hero-bear rise" style="--r:2">${BEAR_SVG}<div class="bubble"><b data-i18n="pickLang"></b><span data-i18n="imPiraki"></span></div></div>
+        <div class="m-label m-only" data-i18n="orCode"></div>
         <div class="cards rise" style="--r:3"></div>
       </div>
     </main>
@@ -240,6 +242,8 @@ const boo = createBoo($('.boo-root'), {
   reveal: (p) => editor.reveal(p),
 });
 
+const phoneUi = initPhone({ ide: $('#ide'), editor, t, getUi: () => state.ui, bearSvg: BEAR_SVG, langs: LANGUAGES });
+
 function setProblems(list, fromRun = false) {
   state.problems = list;
   state.showWhy = fromRun && list.length > 0;
@@ -346,6 +350,7 @@ async function run() {
   const code = editor.getCode();
   const ui = state.ui;
   terminal.clear();
+  phoneUi.tab('output');
   state.status = 'running';
   // run clock: starts when the program starts (not while building), pauses while it waits for the student
   clock.start = performance.now(); clock.waited = 0; clock.waitFrom = 0;
@@ -608,6 +613,7 @@ const panel = createPanel($('.pr-panel'), {
   setProblems: (list, fromRun) => setProblems(list, fromRun),
   celebrate: () => celebrate(),
   run: () => run(),
+  show: (tab) => phoneUi.tab(tab),
   async ensureEngine(lang, onMsg) {
     const kind = engines.engineFor(lang);
     if (!kind || (state.engine[kind] && state.engine[kind].ready)) return;
@@ -675,13 +681,16 @@ function route() {
         state.practice = { lang, id };
         openLanguage(lang, { code: codeToOpen(lang, id) });
         panel.open(lang, id);
+        phoneUi.tab('lesson');
       }
+      phoneUi.screen('ide');
       renderSwitches();
       return;
     }
     state.practice = null; panel.close(); ide.classList.remove('practicing');
     state.codeLang = null;
     home.hidden = true; ide.hidden = true; practiceEl.hidden = false; app.classList.add('in-ide');
+    phoneUi.screen('practice');
     showPracticeHub();
     return;
   }
@@ -691,6 +700,7 @@ function route() {
     if (engines.running) engines.stop(true);
     home.hidden = true; ide.hidden = true; learnEl.hidden = false; app.classList.add('in-ide');
     state.codeLang = null; boo.close();
+    phoneUi.screen('learn');
     learn.route(location.hash.replace(/^#\/learn\/?/, '').split('/').filter(Boolean));
     renderSwitches();
     return;
@@ -700,12 +710,14 @@ function route() {
   const l = id && langInfo(id);
   if (l && l.ready) {
     home.hidden = true; ide.hidden = false; app.classList.add('in-ide');
-    if (state.codeLang !== id) openLanguage(id);
+    phoneUi.screen('ide');
+    if (state.codeLang !== id) { openLanguage(id); phoneUi.tab('code'); }
     else if (/[?&]code=/.test(location.hash)) openShared();
   } else {
     if (l && !l.ready) toast(t(state.ui, 'csharpSoon'));
     if (engines.running) engines.stop(true);
     ide.hidden = true; home.hidden = false; app.classList.remove('in-ide');
+    phoneUi.screen('home');
     state.codeLang = null;
     boo.close();
   }
@@ -729,7 +741,14 @@ if (/[?&]selftest\b/.test(location.search)) {
 // ---------------- intro: "boolani" → B → the home page ----------------
 function playIntro() {
   const mark = $('.home-bar .logo-mark');
-  const done = () => { home.classList.remove('pre-enter'); home.classList.add('entering'); setTimeout(() => home.classList.remove('entering'), 1600); };
+  // Showing the page must ALWAYS happen, whatever order the timers and animations finish in.
+  let entered = false;
+  const done = () => {
+    if (entered) return;
+    entered = true;
+    home.classList.remove('pre-enter'); home.classList.add('entering');
+    setTimeout(() => home.classList.remove('entering'), 1600);
+  };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !mark || !Element.prototype.animate) return;
   home.classList.add('pre-enter');
   const ov = document.createElement('div');
@@ -771,8 +790,9 @@ function playIntro() {
   const dx = target.left + target.width / 2 - cx, dy = target.top + target.height / 2 - cy;
   const fly = A(big, [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${target.width / size})` }], { duration: 720, delay: 2300, easing: 'cubic-bezier(.7,0,.25,1)', fill: 'forwards' });
   A(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 2350, fill: 'forwards' });
-  setTimeout(() => { if (!finished) done(); }, 2450);
-  fly.finished.then(() => { if (!finished) { finished = true; ov.remove(); } }).catch(() => {});
+  setTimeout(done, 2450);
+  setTimeout(finish, 4500);                       // safety net: never leave the page hidden
+  fly.finished.then(() => { done(); if (!finished) { finished = true; ov.remove(); } }).catch(finish);
   ov.addEventListener('click', finish);
   window.addEventListener('keydown', finish, { once: true });
 }

@@ -1,0 +1,150 @@
+/* ================= Boolani on phones (≤ 760 px) — computers never see any of this ================= */
+.m-tabs, .sym-bar, .pk-float, .pk-sheet, .m-only { display: none; }
+
+@media (max-width: 760px) {
+  html, body { overflow: hidden; }
+  .screen { height: 100dvh; }
+  .topbar { padding: max(10px, env(safe-area-inset-top)) 14px 10px; gap: 10px; }
+  .logo-mark { width: 34px; height: 34px; font-size: 19px; }
+  .logo-text { font-size: 19px; }
+  .ui-switch button { padding: 5px 8px; font-size: 11px; }
+  .m-only { display: block; }
+
+  /* ---------- home ---------- */
+  #home { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .hero { display: flex; flex-direction: column; gap: 0; padding: 4px 18px 24px; }
+  .hero-left, .hero-right { display: contents; }
+  .hero .eyebrow { order: 1; align-self: flex-start; font-size: 12px; }
+  .hero h1 { order: 2; font-size: 38px; line-height: 1.04; margin: 14px 0 10px; }
+  html[lang='fa'] .hero h1 { font-size: 32px; }
+  .hero-sub { order: 3; font-size: 15px; line-height: 1.55; margin: 0 0 20px; }
+  .paths { order: 4; grid-template-columns: 1fr; gap: 12px; margin: 0 0 26px; }
+  .path { padding: 16px; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 2px; }
+  .path-top { order: -1; margin: 0; width: auto; }
+  .path-top .path-arrow { display: none; }
+  .path b { flex: 1; font-size: 18px; }
+  .path small { flex-basis: 100%; padding-inline-start: 58px; margin-top: -6px; }
+  .path-meta { flex-basis: 100%; margin: 6px 0 0 58px; padding-top: 8px; }
+  html[dir='rtl'] .path-meta { margin: 6px 58px 0 0; }
+  .hero-bear { display: none; }
+  .m-label { order: 5; font: 700 15px var(--head-font); color: #c9cff0; margin: 0 0 10px; }
+  .cards { order: 6; display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; max-width: none; margin-bottom: 26px; }
+  .lang-card { width: auto; min-width: 0; aspect-ratio: auto; padding: 12px 10px; border-radius: 16px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .lang-card .badge { width: 42px; height: 42px; border-radius: 12px; font-size: 15px; }
+  .lang-card .badge.long { font-size: 12.5px; }
+  .card-name { font-size: 13.5px; }
+  .card-go { display: none; }
+  .perks { order: 7; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 18px 6px; scrollbar-width: none; }
+  .perks::-webkit-scrollbar { display: none; }
+  .perks li, .perks li:first-child { flex: 0 0 74%; scroll-snap-align: start; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.03); }
+  .home-foot { flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 10px 18px calc(84px + env(safe-area-inset-bottom)); font-size: 12px; }
+  .home-foot .sep { display: none; }
+  .intro-word { font-size: 64px; }
+  .intro-mark { transform-origin: center; }
+
+  /* ---------- the editor screen ---------- */
+  .ide-bar { padding: max(8px, env(safe-area-inset-top)) 10px 8px; gap: 8px; }
+  .ide-bar .logo-text, .ide-bar .ui-switch, .ide-bar .status-chip { display: none; }
+  .lang-current { padding: 4px 10px 4px 4px; font-size: 14px; }
+  .run-btn { padding: 9px 16px; font-size: 14px; }
+  .pr-back { padding: 6px 9px; font-size: 12.5px; }
+  .workspace { display: block; position: relative; padding: 8px 8px 0; flex: 1; min-height: 0; }
+  .workspace > .glass { height: 100%; border-radius: 16px; }
+  #ide .term-card, #ide .pr-panel, #ide.practicing:not([data-mtab='lesson']) .pr-panel { display: none; }
+  #ide[data-mtab='output'] .editor-card, #ide[data-mtab='lesson'] .editor-card { display: none; }
+  #ide[data-mtab='output'] .term-card { display: flex; height: 100%; }
+  body #ide.practicing .workspace { display: block; }
+  body #ide.practicing[data-mtab='lesson'] .pr-panel { display: block; height: 100%; }
+  body #ide.practicing .term-card { height: 100%; }
+  .card-head { gap: 6px; padding: 8px 10px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
+  .card-head::-webkit-scrollbar { display: none; }
+  .card-head > * { flex: none; }
+  .card-head .tool-sep, .card-head .spacer { display: none; }
+  .tool-btn [data-i18n], .undo-btn [data-i18n], .redo-btn [data-i18n] { display: none; }
+  .tool-btn { padding: 6px 9px; }
+  .ex-btn [data-i18n] { display: inline; }
+  .ex-menu { position: fixed; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); left: 10px; right: 10px; width: auto; }
+  .m-tabs { display: flex; flex: none; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(8, 9, 18, .92); border-top: 1px solid var(--line); backdrop-filter: blur(16px); }
+  .m-tabs button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: 600 11.5px var(--ui-font); }
+  .m-tabs button span { font-size: 17px; line-height: 1; }
+  .m-tabs button.on { color: #fff; background: rgba(124, 92, 255, .2); box-shadow: inset 0 0 0 1px rgba(124, 92, 255, .45); }
+  #ide:not(.practicing) .m-tabs [data-mt='lesson'] { display: none; }
+  .m-dot { position: absolute; top: 5px; right: calc(50% - 22px); width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); display: none; }
+  .m-dot.on { display: block; }
+
+  /* Piraki's mistake helper: smaller, above the tabs; its panel becomes a bottom sheet */
+  .boo-fab { width: 52px; height: 52px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); padding: 4px; }
+  .boo-panel { left: 8px; right: 8px; width: auto; bottom: calc(142px + env(safe-area-inset-bottom)); height: min(62dvh, 520px); }
+  body.kb-open .boo-fab { display: none; }
+
+  /* Code Practice inside the editor */
+  #ide .pr-panel .pp-top { padding: 12px 14px 8px; }
+  #ide .pr-panel .pp-dots { top: 56px; padding: 4px 14px 10px; }
+  #ide .pr-panel .pp-body { padding: 14px 14px calc(90px + env(safe-area-inset-bottom)); }
+  #ide .pp-how { font-size: 11.5px; }
+  #ide .pp-cols { grid-template-columns: 1fr; }
+  .cm-pk-guide { margin: 6px 8px 4px 2px; font-size: 13.5px; }
+
+  /* symbol bar above the keyboard */
+  .sym-bar.on { display: flex; position: fixed; left: 0; right: 0; top: 0; z-index: 200; gap: 5px; padding: 6px 8px; overflow-x: auto; scrollbar-width: none;
+    background: rgba(14, 16, 32, .97); border-top: 1px solid var(--line-strong); }
+  .sym-bar::-webkit-scrollbar { display: none; }
+  .sym-bar button { flex: none; min-width: 38px; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .06); color: #e8eaff; font: 600 17px var(--code-font); }
+  .sym-bar button:active { background: rgba(0, 224, 255, .25); }
+  body.kb-open .m-tabs { display: none; }
+
+  /* ---------- floating Piraki (home, Learn, Code Practice list) ---------- */
+  body:not([data-screen='ide']) .pk-float { display: block; position: fixed; right: 14px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 60; width: 56px; height: 56px; padding: 5px; border-radius: 50%; border: 0;
+    background: radial-gradient(circle at 35% 30%, #2a2f5c, #0f1124); box-shadow: 0 0 0 2px rgba(0, 224, 255, .55), 0 10px 26px -6px rgba(0, 224, 255, .55); animation: float 5s ease-in-out infinite; }
+  body[data-screen='learn']:has(.player, .qz-options) .pk-float { display: none; }
+  .pk-float .bear { width: 100%; height: 100%; }
+  .pk-sheet { display: block; position: fixed; inset: 0; z-index: 300; background: rgba(3, 4, 10, .6); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .pk-sheet.open { opacity: 1; pointer-events: auto; }
+  .pk-sheet-in { position: absolute; left: 0; right: 0; bottom: 0; max-height: 86dvh; overflow-y: auto; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
+    background: #0d0f1f; border-top: 1px solid var(--line-strong); transform: translateY(100%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+  .pk-sheet.open .pk-sheet-in { transform: none; }
+  .pk-sheet-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .pk-sheet-face { width: 50px; height: 50px; flex: none; }
+  .pk-sheet-face .bear { width: 100%; height: 100%; }
+  .pk-sheet-top div { flex: 1; }
+  .pk-sheet-top b { display: block; font: 700 17px var(--head-font); }
+  .pk-sheet-top small { color: var(--muted); font-size: 13px; }
+  .pk-x { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font-size: 14px; }
+  .pk-go { display: flex; align-items: center; gap: 12px; padding: 13px 14px; margin-bottom: 10px; border-radius: 16px; text-decoration: none; color: var(--text); border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .03); }
+  .pk-go > span { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font: 700 14px var(--code-font); }
+  .pk-go.p > span { background: linear-gradient(135deg, #3dffa8, #00b8ff); color: #05261a; }
+  .pk-go.l > span { background: linear-gradient(135deg, #8c6eff, #00e0ff); font-size: 18px; }
+  .pk-go b { display: block; font: 700 15.5px var(--head-font); }
+  .pk-go small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .pk-langs-h { margin: 14px 2px 8px; font: 600 13px var(--ui-font); color: #c9cff0; }
+  .pk-langs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pk-langs a { display: flex; align-items: center; gap: 7px; padding: 9px; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; color: var(--text); font: 600 13px var(--ui-font); }
+  .pk-langs a span { min-width: 26px; height: 26px; padding: 0 3px; border-radius: 8px; display: grid; place-items: center; background: var(--c); color: #0b0c16; font: 700 10.5px var(--code-font); }
+  .pk-home { display: block; margin-top: 14px; text-align: center; color: #9fd8ff; text-decoration: none; font: 600 14px var(--ui-font); }
+
+  /* ---------- Code Practice list ---------- */
+  #practice .pr-crumb { display: none; }
+  #practice .pr-hub { padding: 4px 16px calc(90px + env(safe-area-inset-bottom)); }
+  #practice .pr-hero { margin: 8px 0 16px; gap: 14px; }
+  #practice .pr-hero h1 { font-size: 32px; }
+  #practice .pr-hero p { font-size: 14.5px; }
+  #practice .pr-continue { width: 100%; }
+  #practice .pr-langs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px 4px; scrollbar-width: none; }
+  #practice .pr-langs::-webkit-scrollbar { display: none; }
+  #practice .pr-lang { flex: none; min-width: 96px; }
+  #practice .pr-grid { grid-template-columns: 1fr; gap: 10px; }
+  #practice .pr-card { padding: 12px 14px; }
+
+  /* ---------- Learn ---------- */
+  #learn .learn-bar { gap: 8px; }
+  #learn .learn-bar .logo-text, #learn .learn-bar .ui-switch, #learn .learn-bar .cw-switch { display: none; }
+  #learn .learn-bar .crumbs { font-size: 12.5px; }
+  #learn .voice-box .voice-btn span { display: none; }
+  #learn .learn-main { padding: 4px 14px calc(90px + env(safe-area-inset-bottom)); }
+  #learn .course-head { flex-direction: column; align-items: flex-start; gap: 12px; padding: 10px 0 18px; }
+  #learn .course-head .hub-ico { width: 60px; height: 60px; }
+  #learn .course-head h1 { font-size: 30px; }
+  #learn .course-head .run-btn, #learn .course-head .start-btn { align-self: stretch; justify-content: center; }
+  #learn .hub-head h1 { font-size: 34px; }
+  #learn .stage { min-height: 46vh; }
+}
