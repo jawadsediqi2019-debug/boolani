@@ -119,7 +119,7 @@ const ide = $('#ide');
 function renderCards() {
   $('.cards').innerHTML = LANGUAGES.map((l) => `
     <button class="lang-card ${l.ready ? '' : 'soon'}" data-lang="${l.id}" style="--c:${l.color};--g:${l.glow}">
-      <span class="badge" dir="ltr">${l.badge}</span>
+      <span class="badge${l.badge.length > 3 ? ' long' : ''}" dir="ltr">${l.badge}</span>
       <span class="card-name" dir="ltr">${l.name}</span>
       ${l.ready ? '<span class="card-go">→</span>' : `<span class="soon-tag">${t(state.ui, 'comingSoon')}</span>`}
     </button>`).join('');
@@ -370,10 +370,10 @@ function renderLangPicker() {
   if (!l) return;
   const cur = $('.lang-current');
   cur.style.setProperty('--c', l.color);
-  cur.innerHTML = `<span class="mini-badge" dir="ltr">${l.badge}</span><span dir="ltr">${l.name}</span><span class="caret">▾</span>`;
+  cur.innerHTML = `<span class="mini-badge${l.badge.length > 3 ? ' long' : ''}" dir="ltr">${l.badge}</span><span dir="ltr">${l.name}</span><span class="caret">▾</span>`;
   $('.lang-menu').innerHTML = LANGUAGES.map((x) => `
     <button data-pick="${x.id}" class="${x.id === l.id ? 'on' : ''} ${x.ready ? '' : 'soon'}" style="--c:${x.color}">
-      <span class="mini-badge" dir="ltr">${x.badge}</span><span dir="ltr">${x.name}</span>${x.ready ? '' : `<em>${t(state.ui, 'comingSoon')}</em>`}
+      <span class="mini-badge${x.badge.length > 3 ? ' long' : ''}" dir="ltr">${x.badge}</span><span dir="ltr">${x.name}</span>${x.ready ? '' : `<em>${t(state.ui, 'comingSoon')}</em>`}
     </button>`).join('');
   $('.file-name').textContent = l.ext;
   $('.file-dot').style.background = l.color;

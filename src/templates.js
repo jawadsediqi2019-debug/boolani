@@ -6,6 +6,7 @@ export const LANGUAGES = [
   { id: 'csharp', name: 'C#', badge: 'C#', color: '#c25cff', glow: '194,92,255', ext: 'Program.cs', ready: true },
   { id: 'python', name: 'Python', badge: 'Py', color: '#ffd43b', glow: '255,212,59', ext: 'main.py', ready: true },
   { id: 'js', name: 'JavaScript', badge: 'JS', color: '#f7df1e', glow: '247,223,30', ext: 'main.js', ready: true },
+  { id: 'java', name: 'Java', badge: 'Java', color: '#f89820', glow: '248,152,32', ext: 'Main.java', ready: true },
 ];
 
 // The long examples from version 1 (used only to replace them if they were saved).
@@ -108,5 +109,11 @@ class Program
 `,
   python: '',
   js: '',
+  java: `public class Main {
+    public static void main(String[] args) {
+        
+    }
+}
+`,
 };
 

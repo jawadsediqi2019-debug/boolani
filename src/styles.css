@@ -304,3 +304,7 @@ html[dir='rtl'] .boo-send { transform: scaleX(-1); }
   .feature { padding: 9px 14px; }
   .lang-card { aspect-ratio: 1 / 0.85; }
 }
+
+/* Longer badges (Java) get smaller letters so they fit */
+.badge.long { font-size: 17px; letter-spacing: -0.02em; }
+.mini-badge.long { font-size: 8.5px; letter-spacing: -0.03em; }

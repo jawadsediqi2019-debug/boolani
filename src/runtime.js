@@ -3,7 +3,7 @@ import { STDIN_BYTES, writeLine, writeEOF } from './workers/stdin.js';
 import { analyzeC } from './helper/c.js';
 import { analyzePythonSyntax, analyzePythonRuntime } from './helper/python.js';
 import { checkJs, analyzeJsRuntime } from './helper/js.js';
-import { checkCSharp } from './csharp/index.js';
+import { checkCSharp, checkJava } from './csharp/index.js';
 
 const MAX_BUSY_MS = 8000;        // running this long without asking for input = probably endless
 const MAX_OUTPUT_CHARS = 200000; // printing this much = probably an endless loop
@@ -77,6 +77,7 @@ export class Engines {
   async check(lang, code) {
     if (lang === 'js') return checkJs(code);
     if (lang === 'csharp') return checkCSharp(code);
+    if (lang === 'java') return checkJava(code);
     if (lang === 'python') {
       const r = await this._call('python', { cmd: 'check', code });
       return analyzePythonSyntax(r.result, code);
@@ -167,8 +168,8 @@ export class Engines {
         h.onStatus('running');
         run.started = true; run.busy = 0; last = performance.now();
         run.worker.postMessage({ lang, wasm: r.wasm, sab });
-      } else if (lang === 'js' || lang === 'csharp') {
-        const problems = lang === 'js' ? checkJs(code) : checkCSharp(code);
+      } else if (lang === 'js' || lang === 'csharp' || lang === 'java') {
+        const problems = lang === 'js' ? checkJs(code) : lang === 'java' ? checkJava(code) : checkCSharp(code);
         h.onProblems(problems);
         if (problems.some((p) => p.severity === 'error')) { finish({ blocked: true }); return; }
         run.worker = new Worker(new URL('./workers/exec.worker.js', import.meta.url), { type: 'module' });

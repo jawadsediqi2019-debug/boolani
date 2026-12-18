@@ -9,8 +9,31 @@ export class CsThrow { constructor(ex) { this.ex = ex; } }   // a C# exception f
 const BRK = 1, CNT = 2, RET = 3;                                // signals returned by statements
 
 let rt = { out: () => {}, readLine: () => null, line: 1 };
+// 'cs' for C#, 'java' for Java. Both languages share this engine; small differences are switched by this flag.
+let DIALECT = 'cs';
+const isJava = () => DIALECT === 'java';
 
-function exObj(type, message, data = {}) { return { __ex: true, type, message, ...data }; }
+// The engine uses C# exception names inside; in Java the student sees the Java names and messages.
+const JAVA_EX = {
+  FormatException: 'NumberFormatException', IndexOutOfRangeException: 'ArrayIndexOutOfBoundsException',
+  ArgumentOutOfRangeException: 'IndexOutOfBoundsException', DivideByZeroException: 'ArithmeticException',
+  NullReferenceException: 'NullPointerException', ArgumentNullException: 'NullPointerException',
+  OverflowException: 'NumberFormatException', ArgumentException: 'IllegalArgumentException',
+  InvalidCastException: 'ClassCastException', StackOverflowException: 'StackOverflowError',
+  InvalidOperationException: 'IllegalStateException', KeyNotFoundException: 'NoSuchElementException',
+};
+function exObj(type, message, data = {}) {
+  if (isJava() && JAVA_EX[type]) {
+    const jt = JAVA_EX[type];
+    if (type === 'DivideByZeroException') message = '/ by zero';
+    else if ((type === 'IndexOutOfRangeException' || type === 'ArgumentOutOfRangeException') && data.index !== undefined) message = `Index ${data.index} out of bounds for length ${data.length}`;
+    else if (type === 'FormatException' && data.value !== undefined) message = `For input string: "${data.value}"`;
+    else if (type === 'InvalidOperationException' && /modified/.test(message)) { return { __ex: true, type: 'ConcurrentModificationException', message: null, ...data }; }
+    else if (type === 'InvalidOperationException' && /no elements/.test(message)) { return { __ex: true, type: 'NoSuchElementException', message: 'No value present', ...data }; }
+    type = jt;
+  }
+  return { __ex: true, type, message, ...data };
+}
 function fail(type, message, data) { throw new CsThrow(exObj(type, message, data)); }
 
 class CsList { constructor(items = []) { this.items = items; this.ver = 0; } }
@@ -24,7 +47,7 @@ const isNum = (t) => INTEGRAL.has(t) || FLOATING.has(t);
 const isArr = (t) => typeof t === 'string' && t.endsWith('[]');
 const elemOf = (t) => t.slice(0, -2);
 function gen(t) {
-  const m = /^(\w+)<(.*)>$/.exec(t || '');
+  const m = /^([\w.]+)<(.*)>$/.exec(t || '');
   if (!m) return null;
   const args = []; let depth = 0, cur = '';
   for (const ch of m[2]) {
@@ -33,11 +56,19 @@ function gen(t) {
     if (ch === ',' && depth === 0) { args.push(cur); cur = ''; } else cur += ch;
   }
   args.push(cur);
-  return { name: m[1], args };
+  return { name: m[1], args: args.map((a) => a.trim()) };
 }
 const NORMAL = { short: 'int', byte: 'int', uint: 'int', ulong: 'long', String: 'string', Int32: 'int', Int64: 'long', Double: 'double', Boolean: 'bool', Char: 'char', Object: 'object', Single: 'float', Decimal: 'decimal' };
+// Java type names -> the names the engine uses inside
+const NORMAL_JAVA = { String: 'string', boolean: 'bool', Boolean: 'bool', Integer: 'int', Double: 'double', Character: 'char', Long: 'long', Float: 'float', Short: 'int', Byte: 'int', short: 'int', byte: 'int', Object: 'object', ArrayList: 'List', List: 'List', LinkedList: 'List', HashMap: 'Dictionary', Map: 'Dictionary', TreeMap: 'Dictionary', LinkedHashMap: 'Dictionary', 'Map.Entry': 'KeyValuePair' };
 function norm(t) {
   if (!t) return t;
+  if (isJava()) {
+    if (isArr(t)) return norm(elemOf(t)) + '[]';
+    const g0 = gen(t);
+    if (g0) return `${NORMAL_JAVA[g0.name] || g0.name}<${g0.args.map(norm).join(',')}>`;
+    return NORMAL_JAVA[t] || t;
+  }
   if (isArr(t)) return norm(elemOf(t)) + '[]';
   const g = gen(t);
   if (g) return `${g.name}<${g.args.map(norm).join(',')}>`;
@@ -62,6 +93,45 @@ const CLR = { int: 'Int32', long: 'Int64', double: 'Double', float: 'Single', de
 const clrName = (t) => (isArr(t) ? clrName(elemOf(t)) + '[]' : gen(t) ? `System.Collections.Generic.${gen(t).name}\`${gen(t).args.length}[${gen(t).args.map((a) => 'System.' + clrName(a)).join(',')}]` : (CLR[t] || t));
 
 // ---------------------------------------------------------------- printing & formatting
+// How Java prints a double: 5.0, 0.1, 1.0E7, 1.0E-4, Infinity
+function fmtDoubleJava(x) {
+  if (Number.isNaN(x)) return 'NaN';
+  if (x === Infinity) return 'Infinity';
+  if (x === -Infinity) return '-Infinity';
+  if (x === 0) return Object.is(x, -0) ? '-0.0' : '0.0';
+  const a = Math.abs(x);
+  if (a >= 1e-3 && a < 1e7) { const s = String(x); return /[.e]/.test(s) ? s : s + '.0'; }
+  let [m, e] = x.toExponential().split('e');
+  if (!m.includes('.')) m += '.0';
+  return `${m}E${Number(e)}`;
+}
+
+let objIds = new WeakMap(), nextObjId = 0x1b6d3586;
+function javaHash(o) { if (!objIds.has(o)) { objIds.set(o, nextObjId); nextObjId += 0x2f0a1; } return objIds.get(o).toString(16); }
+const JAVA_ARR = { int: 'I', double: 'D', char: 'C', bool: 'Z', long: 'J', float: 'F', string: 'Ljava.lang.String;' };
+
+function toStrJava(v, t) {
+  if (v === null || v === undefined) return 'null';
+  if (t === 'char') return String.fromCharCode(v);
+  if (typeof v === 'boolean') return v ? 'true' : 'false';
+  if (typeof v === 'number') return (FLOATING.has(t) || (t === 'object' && !Number.isInteger(v))) ? fmtDoubleJava(v) : String(v);
+  if (typeof v === 'string') return v;
+  if (v.__ex) return `java.lang.${v.type}${v.message !== null && v.message !== undefined ? ': ' + v.message : ''}`;
+  if (v.__c) {
+    const m = findMethod(v.__c, 'toString', 0);
+    if (m) return toStrJava(callUser(m, v, []), 'string');
+    return `${v.__c.name}@${javaHash(v)}`;
+  }
+  if (Array.isArray(v)) { const et = t && isArr(t) ? elemOf(t) : 'object'; return `[${JAVA_ARR[et] || 'L' + et + ';'}@${javaHash(v)}`; }
+  const g = gen(t || '');
+  if (v instanceof CsList) return '[' + v.items.map((x) => toStrJava(x, g ? g.args[0] : 'object')).join(', ') + ']';
+  if (v instanceof CsDict) return '{' + [...v.map.entries()].map(([k, x]) => `${toStrJava(k, g ? g.args[0] : 'object')}=${toStrJava(x, g ? g.args[1] : 'object')}`).join(', ') + '}';
+  if (v.kv) return `${toStrJava(v.k, v.kt)}=${toStrJava(v.v, v.vt)}`;
+  if (v instanceof CsRandom) return `java.util.Random@${javaHash(v)}`;
+  if (v.scanner) return 'java.util.Scanner';
+  return String(v);
+}
+
 function fmtDouble(x) {
   if (Number.isNaN(x)) return 'NaN';
   if (x === Infinity) return '∞';
@@ -76,6 +146,7 @@ function fmtDouble(x) {
 }
 
 function toStr(v, t) {
+  if (isJava()) return toStrJava(v, t);
   if (v === null || v === undefined) return '';
   if (t === 'char') return String.fromCharCode(v);
   if (typeof v === 'boolean') return v ? 'True' : 'False';
@@ -149,6 +220,83 @@ function composite(fmt, vals, types) {
   });
 }
 
+// ---------------------------------------------------------------- Java printf / String.format
+export class JavaExit { constructor(code) { this.code = code; } }
+
+function javaFormat(fmt, vals, types) {
+  let k = 0;
+  return String(fmt).replace(/%(-)?(0)?(,)?(\d+)?(?:\.(\d+))?([dsSfnxXcbBeE%])/g, (all, left, zero, comma, width, prec, conv) => {
+    if (conv === 'n') return '\n';
+    if (conv === '%') return '%';
+    if (k >= vals.length) fail('MissingFormatArgumentException', `Format specifier '${all}'`);
+    const v = vals[k], t = types[k]; k++;
+    let out;
+    switch (conv) {
+      case 'd':
+        if (!INTEGRAL.has(t) || t === 'char') fail('IllegalFormatConversionException', `d != java.lang.${t === 'string' ? 'String' : t === 'char' ? 'Character' : 'Double'}`, { conv: 'd', got: t });
+        out = comma ? Math.trunc(v).toLocaleString('en-US') : String(Math.trunc(v));
+        break;
+      case 'f': case 'e': case 'E':
+        if (!isNum(t) || t === 'char') fail('IllegalFormatConversionException', `${conv} != java.lang.${t === 'string' ? 'String' : 'Integer'}`, { conv, got: t });
+        if (conv === 'f') out = comma ? v.toLocaleString('en-US', { minimumFractionDigits: prec === undefined ? 6 : +prec, maximumFractionDigits: prec === undefined ? 6 : +prec }) : v.toFixed(prec === undefined ? 6 : +prec);
+        else { const [m, e] = v.toExponential(prec === undefined ? 6 : +prec).split('e'); out = `${m}${conv}${e[0] === '-' ? '-' : '+'}${e.replace(/[-+]/, '').padStart(2, '0')}`; }
+        break;
+      case 'x': case 'X': out = (v >>> 0).toString(16); if (conv === 'X') out = out.toUpperCase(); break;
+      case 'c': out = typeof v === 'number' ? String.fromCharCode(v) : String(v); break;
+      case 'b': case 'B': out = v === null || v === undefined ? 'false' : typeof v === 'boolean' ? String(v) : 'true'; if (conv === 'B') out = out.toUpperCase(); break;
+      default: out = toStrJava(v, t); if (prec !== undefined) out = out.slice(0, +prec); if (conv === 'S') out = out.toUpperCase();
+    }
+    if (width) out = left ? out.padEnd(+width) : (zero && conv !== 's' ? out.padStart(+width, '0') : out.padStart(+width));
+    return out;
+  });
+}
+
+// Java's Scanner reads "tokens" (words separated by spaces) across lines, exactly like real Java.
+// So after nextInt(), nextLine() returns the empty rest of that line — the classic beginner surprise.
+function makeScanner() { return { scanner: true, buf: null }; }
+function scanToken(sc) {
+  for (;;) {
+    if (sc.buf !== null) {
+      const m = /^\s*(\S+)/.exec(sc.buf);
+      if (m) { sc.buf = sc.buf.slice(m[0].length); return m[1]; }
+    }
+    const line = rt.readLine();
+    if (line === null) fail('NoSuchElementException', null, { noInput: true });
+    sc.buf = line;
+  }
+}
+function scanPeek(sc) {
+  for (;;) {
+    if (sc.buf !== null) { const m = /^\s*(\S+)/.exec(sc.buf); if (m) return m[1]; }
+    const line = rt.readLine();
+    if (line === null) return null;
+    sc.buf = line;
+  }
+}
+function scanLine(sc) {
+  if (sc.buf === null) {
+    const line = rt.readLine();
+    if (line === null) fail('NoSuchElementException', 'No line found', { noInput: true });
+    return line;
+  }
+  const rest = sc.buf;
+  sc.buf = null;
+  return rest;
+}
+function scanInt(sc, kind = 'int') {
+  const tok = scanToken(sc);
+  if (!/^[+-]?\d+$/.test(tok) || (kind === 'int' && Math.abs(Number(tok)) > 2147483648)) {
+    sc.buf = tok + ' ' + (sc.buf || '');
+    fail('InputMismatchException', `For input string: "${tok}"`, { value: tok, target: kind });
+  }
+  return Number(tok);
+}
+function scanDouble(sc) {
+  const tok = scanToken(sc);
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(tok)) { sc.buf = tok + ' ' + (sc.buf || ''); fail('InputMismatchException', `For input string: "${tok}"`, { value: tok, target: 'double' }); }
+  return Number(tok);
+}
+
 // ---------------------------------------------------------------- parsing numbers (int.Parse etc.)
 function parseIntCs(s, type = 'int') {
   if (s === null || s === undefined) fail('ArgumentNullException', 'Value cannot be null.');
@@ -190,8 +338,20 @@ function callUser(m, self, args) {
 // ---------------------------------------------------------------- compiler
 const KNOWN_TYPES = ['Console', 'Math', 'Convert', 'String', 'Char', 'Array', 'Random', 'List', 'Dictionary', 'int', 'double', 'string', 'char', 'bool', 'long', 'Int32', 'Double', 'Boolean', 'ConsoleColor', 'Exception', 'float', 'decimal'];
 const EXCEPTIONS = new Set(['Exception', 'ArgumentException', 'ArgumentNullException', 'ArgumentOutOfRangeException', 'FormatException', 'DivideByZeroException', 'IndexOutOfRangeException', 'InvalidOperationException', 'NullReferenceException', 'OverflowException', 'KeyNotFoundException', 'NotImplementedException', 'SystemException', 'ApplicationException', 'InvalidCastException']);
-const EX_BASE = { SystemException: 'Exception', ApplicationException: 'Exception', ArgumentException: 'SystemException', ArgumentNullException: 'ArgumentException', ArgumentOutOfRangeException: 'ArgumentException', FormatException: 'SystemException', DivideByZeroException: 'ArithmeticException', ArithmeticException: 'SystemException', OverflowException: 'ArithmeticException', IndexOutOfRangeException: 'SystemException', InvalidOperationException: 'SystemException', NullReferenceException: 'SystemException', KeyNotFoundException: 'SystemException', NotImplementedException: 'SystemException', InvalidCastException: 'SystemException' };
-function exIs(type, want) { for (let t = type; t; t = EX_BASE[t]) if (t === want) return true; return want === 'Exception'; }
+const JAVA_EXCEPTIONS = ['Throwable', 'Error', 'RuntimeException', 'ArithmeticException', 'ArrayIndexOutOfBoundsException', 'StringIndexOutOfBoundsException', 'IndexOutOfBoundsException', 'NullPointerException', 'NumberFormatException', 'IllegalArgumentException', 'IllegalStateException', 'InputMismatchException', 'NoSuchElementException', 'ClassCastException', 'UnsupportedOperationException', 'ConcurrentModificationException', 'IllegalFormatConversionException', 'StackOverflowError'];
+for (const e of JAVA_EXCEPTIONS) EXCEPTIONS.add(e);
+const EX_BASE = {
+  Exception: 'Throwable', Error: 'Throwable', StackOverflowError: 'Error', RuntimeException: 'Exception',
+  ArithmeticException: 'RuntimeException', IndexOutOfBoundsException: 'RuntimeException', ArrayIndexOutOfBoundsException: 'IndexOutOfBoundsException',
+  StringIndexOutOfBoundsException: 'IndexOutOfBoundsException', NullPointerException: 'RuntimeException', IllegalArgumentException: 'RuntimeException',
+  NumberFormatException: 'IllegalArgumentException', IllegalStateException: 'RuntimeException', NoSuchElementException: 'RuntimeException',
+  InputMismatchException: 'NoSuchElementException', ClassCastException: 'RuntimeException', UnsupportedOperationException: 'RuntimeException',
+  ConcurrentModificationException: 'RuntimeException', IllegalFormatConversionException: 'IllegalArgumentException', SystemException: 'Exception', ApplicationException: 'Exception', ArgumentException: 'SystemException', ArgumentNullException: 'ArgumentException', ArgumentOutOfRangeException: 'ArgumentException', FormatException: 'SystemException', DivideByZeroException: 'ArithmeticException', ArithmeticException: 'SystemException', OverflowException: 'ArithmeticException', IndexOutOfRangeException: 'SystemException', InvalidOperationException: 'SystemException', NullReferenceException: 'SystemException', KeyNotFoundException: 'SystemException', NotImplementedException: 'SystemException', InvalidCastException: 'SystemException' };
+function exIs(type, want) {
+  for (let t = type; t; t = EX_BASE[t]) if (t === want) return true;
+  if (isJava()) return want === 'Throwable' || (want === 'Exception' && !/Error$/.test(type));
+  return want === 'Exception';
+}
 
 function editDist(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -223,8 +383,13 @@ class Scope {
 
 function tokEnd(tok, len) { return { line: tok.line, col: tok.col, endLine: tok.line, endCol: tok.col + len }; }
 
-export function compile(src) {
-  const ast = parse(src);
+export function compile(src, dialect = 'cs') {
+  DIALECT = dialect;
+  const J = dialect === 'java';
+  const KNOWN = J
+    ? ['System', 'Math', 'Integer', 'Double', 'Long', 'String', 'Character', 'Boolean', 'Arrays', 'Collections', 'Scanner', 'Random', 'ArrayList', 'HashMap', 'List', 'Map', 'Object', 'int', 'double', 'char', 'long', 'float', 'boolean', 'Exception']
+    : KNOWN_TYPES;
+  const ast = parse(src, dialect);
   const warnings = ast.warnings || [];
   const classes = new Map();
 
@@ -286,7 +451,16 @@ export function compile(src) {
     if (hint === 'float-f' && expr && expr.k === 'lit') fix = { line: expr.tok.endLine, col: expr.tok.endCol, endLine: expr.tok.endLine, endCol: expr.tok.endCol, text: 'f' };
     return new CsError('cs-convert', tok, { from: friendly(from), to: friendly(to), hint }, { fix });
   }
-  const friendly = (t) => (t === 'null' ? 'null' : t);
+  // Type names as the student knows them (Java: String, boolean, ArrayList<Integer>...)
+  const JNAME = { string: 'String', bool: 'boolean', object: 'Object', List: 'ArrayList', Dictionary: 'HashMap', KeyValuePair: 'Map.Entry' };
+  const JBOX = { int: 'Integer', double: 'Double', char: 'Character', bool: 'Boolean', long: 'Long', float: 'Float', string: 'String' };
+  const friendly = (t) => {
+    if (t === 'null' || !J || !t) return t;
+    if (isArr(t)) return friendly(elemOf(t)) + '[]';
+    const g = gen(t);
+    if (g) return `${JNAME[g.name] || g.name}<${g.args.map((a) => JBOX[a] || friendly(a)).join(', ')}>`;
+    return JNAME[t] || t;
+  };
 
   function expectType(c, to, tok, exprAst) {
     if (!canConvert(c.t, to)) {
@@ -402,14 +576,25 @@ export function compile(src) {
     return c.ev;
   }
 
+  // Java: new ArrayList<>() takes its type from the variable it goes into.
+  function fixDiamond(init, targetType) {
+    if (init && init.k === 'new' && /<>$/.test(init.type)) {
+      const g = gen(targetType || '');
+      if (!g) throw new CsError('cs-unsupported', init.tok, { what: '<> here (write the full type)' });
+      init.type = init.type.slice(0, -2) + '<' + g.args.join(',') + '>';
+    }
+  }
+
   function compileDecl(s, ctx) {
     let type = norm(s.type);
     const isVar = type === 'var';
-    if (type !== 'var' && !isKnownType(type)) throw nameError(s.typeTok, s.type, [...KNOWN_TYPES, ...classes.keys()], 'cs-unknown-type');
+    if (type !== 'var' && !isKnownType(type)) throw nameError(s.typeTok, s.type, [...KNOWN, ...classes.keys()], 'cs-unknown-type');
     const steps = [];
     for (const v of s.vars) {
       let initC = null;
+      const type = v.type ? norm(v.type) : norm(s.type);
       let vt = type;
+      fixDiamond(v.init, v.type || s.type);
       if (v.init) {
         if (v.init.k === 'arrinit') {
           if (!isArr(type)) throw new CsError('cs-arrinit', v.init.tok, { type });
@@ -435,6 +620,7 @@ export function compile(src) {
   function isKnownType(t) {
     t = norm(t);
     if (['int', 'long', 'double', 'float', 'decimal', 'bool', 'char', 'string', 'object', 'void', 'Random', 'ConsoleColor'].includes(t)) return true;
+    if (J && ['Scanner', 'PrintStream', 'InputStream'].includes(t)) return true;
     if (isArr(t)) return isKnownType(elemOf(t));
     const g = gen(t);
     if (g) return ['List', 'Dictionary', 'KeyValuePair'].includes(g.name) && g.args.every(isKnownType);
@@ -568,8 +754,9 @@ export function compile(src) {
           });
           const last = sec.body[sec.body.length - 1];
           const ends = last && ['break', 'return', 'throw', 'continue'].includes(last.k) || (last && alwaysReturns(last));
-          if (sec.body.length && !ends) throw new CsError('cs-switch-break', sec.tok, {}, { fix: null });
-          if (!sec.body.length && idx === s.sections.length - 1) throw new CsError('cs-switch-break', sec.tok);
+          // C# needs a break at the end of every case; Java allows "falling through" into the next case.
+          if (!J && sec.body.length && !ends) throw new CsError('cs-switch-break', sec.tok, {}, { fix: null });
+          if (!J && !sec.body.length && idx === s.sections.length - 1) throw new CsError('cs-switch-break', sec.tok);
           const saved = ctx.scope; ctx.scope = new Scope(ctx.scope);
           ctx.switches++;
           const body = compileBlock({ body: sec.body }, ctx, true);
@@ -587,9 +774,12 @@ export function compile(src) {
           }
           if (start < 0) start = sections.findIndex((x) => x.labels.some((l) => l.def));
           if (start < 0) return 0;
-          while (sections[start].empty) start++; // case 1: case 2: (stacked labels)
-          const r = sections[start].body(f);
-          return r === BRK ? 0 : r;
+          for (let i = start; i < sections.length; i++) { // runs on into the next case until a break
+            if (sections[i].empty) continue;
+            const r = sections[i].body(f);
+            if (r) return r === BRK ? 0 : r;
+          }
+          return 0;
         };
       }
       case 'break':
@@ -687,9 +877,9 @@ export function compile(src) {
       const pd = c.props.get(name);
       if (pd) return propAccess(pd, c, ctx.isStatic ? null : (f) => f.self, tok, ctx);
     }
-    if (classes.has(name) || KNOWN_TYPES.includes(name) || EXCEPTIONS.has(name)) return { kind: 'type', name: norm(name), t: 'type' };
+    if (classes.has(name) || KNOWN.includes(name) || EXCEPTIONS.has(name)) return { kind: 'type', name: norm(name), t: 'type' };
     if (ctx.cls.methods.has(name)) throw new CsError('cs-method-no-call', tokEnd(tok, name.length), { name });
-    const cands = [...ctx.scope.allNames(), ...KNOWN_TYPES, ...classes.keys()];
+    const cands = [...ctx.scope.allNames(), ...KNOWN, ...classes.keys()];
     for (let c = ctx.cls; c; c = c.baseInfo) cands.push(...c.fields.keys(), ...c.props.keys(), ...c.methods.keys());
     throw nameError(tokEnd(tok, name.length), name, cands.filter((n) => n !== '__top'));
   }
@@ -747,7 +937,7 @@ export function compile(src) {
       case 'newarr': {
         let elem = e.elem ? norm(e.elem) : null;
         if (e.size) {
-          if (!isKnownType(elem)) throw nameError(e.tok, elem, [...KNOWN_TYPES, ...classes.keys()], 'cs-unknown-type');
+          if (!isKnownType(elem)) throw nameError(e.tok, elem, [...KNOWN, ...classes.keys()], 'cs-unknown-type');
           const size = compileExpr(e.size, ctx);
           if (!INTEGRAL.has(size.t)) throw convError(e.size.tok, size.t, 'int');
           const d = defaultOf(elem);
@@ -849,6 +1039,10 @@ export function compile(src) {
 
   function compileAssign(e, ctx) {
     let target;
+    if (J && e.value && e.value.k === 'new' && /<>$/.test(e.value.type)) {
+      const tt = compileTarget(e.target, ctx).t;
+      e.value.type = e.value.type.slice(0, -2) + '<' + (gen(tt) ? gen(tt).args.join(',') : '') + '>';
+    }
     if (e.target.k === 'name') {
       target = lookupName(e.target.name, e.target.tok, ctx, e.op === '=');
       if (!target.set) {
@@ -938,6 +1132,9 @@ export function compile(src) {
     if (e.op === '||') return { t: 'bool', ev: (f) => A(f) || B(f) };
     if (e.op === '??') return { t: res.t, ev: (f) => { const v = A(f); return v === null || v === undefined ? B(f) : v; } };
     const op = res.op;
+    if (J && (e.op === '==' || e.op === '!=') && a.t === 'string' && b.t === 'string') {
+      warnings.push({ id: 'java-string-equals', tok: { line: e.opTok.line, col: e.opTok.col, endLine: e.opTok.line, endCol: e.opTok.col + 2 }, params: {} });
+    }
     const out = { t: res.t, ev: (f) => op(A(f), B(f)) };
     if (a.c !== undefined && b.c !== undefined && (e.op === '/' || e.op === '%') && INTEGRAL.has(res.t) && b.c === 0) throw new CsError('division-by-zero-warn', e.opTok, {});
     return out;
@@ -951,7 +1148,7 @@ export function compile(src) {
     if (objC.kind === 'type') return staticMember(objC.name, name, ntok, ctx);
     const t = objC.t;
     const ev = objC.ev;
-    const props = instanceProps(t);
+    const props = J ? jInstanceProps(t) : instanceProps(t);
     if (props && props[name]) { const p = props[name]; return { t: p.t, ev: (f) => p.get(nullCheck(ev(f))), set: p.set ? (f, x) => p.set(nullCheck(ev(f)), x) : null }; }
     if (isClass(t)) {
       for (let c = classes.get(t); c; c = c.baseInfo) {
@@ -969,7 +1166,7 @@ export function compile(src) {
       if (m) throw new CsError('cs-method-no-call', ntok, { name });
       throw memberError(ntok, t, name, cands);
     }
-    const methods = instanceMethodNames(t);
+    const methods = J ? jInstanceMethodNames(t) : instanceMethodNames(t);
     if (methods.includes(name)) throw new CsError('cs-method-no-call', ntok, { name });
     throw memberError(ntok, t, name, [...Object.keys(props || {}), ...methods]);
   }
@@ -985,14 +1182,14 @@ export function compile(src) {
   function lookupNameOrType(e, ctx) {
     const name = e.name;
     if (!ctx.scope.find(name)) {
-      if (classes.has(name) || KNOWN_TYPES.includes(name) || EXCEPTIONS.has(name)) {
+      if (classes.has(name) || KNOWN.includes(name) || EXCEPTIONS.has(name)) {
         // a field with the same name as a type? prefer the field
         let isField = false;
         for (let c = ctx.cls; c; c = c.baseInfo) if (c.fields.has(name) || c.props.has(name)) isField = true;
-        if (!isField) return { kind: 'type', name: norm(name), t: 'type' };
+        if (!isField) return { kind: 'type', name: J && (JSTATIC_METHODS[name] || JSTATIC_PROPS[name]) ? name : norm(name), t: 'type' };
       }
       const lower = name.toLowerCase();
-      const typeCase = [...KNOWN_TYPES, ...classes.keys()].find((k) => k.toLowerCase() === lower && k !== name);
+      const typeCase = [...KNOWN, ...classes.keys()].find((k) => k.toLowerCase() === lower && k !== name);
       if (typeCase && !ctx.scope.find(name)) {
         let isField = false;
         for (let c = ctx.cls; c; c = c.baseInfo) if (c.fields.has(name) || c.props.has(name)) isField = true;
@@ -1017,9 +1214,9 @@ export function compile(src) {
       if (c.methods.has(name)) throw new CsError('cs-method-no-call', tok, { name });
       throw memberError(tok, type, name, [...c.fields.keys(), ...c.props.keys(), ...c.methods.keys()]);
     }
-    const S = STATIC_PROPS[type] || {};
+    const S = (J ? JSTATIC_PROPS : STATIC_PROPS)[type] || {};
     if (S[name]) return S[name];
-    const methods = Object.keys(STATIC_METHODS[type] || {});
+    const methods = Object.keys((J ? JSTATIC_METHODS : STATIC_METHODS)[type] || {});
     if (methods.includes(name)) throw new CsError('cs-method-no-call', tok, { name });
     throw memberError(tok, type, name, [...Object.keys(S), ...methods]);
   }
@@ -1078,6 +1275,10 @@ export function compile(src) {
       return { t: type, ev: (f) => { const d = new CsDict(); for (const [k, v] of init) d.map.set(k(f), v(f)); return d; } };
     }
     if (type === 'Random') return { t: 'Random', ev: () => new CsRandom() };
+    if (J && type === 'Scanner') {
+      if (args.length !== 1 || args[0].t !== 'InputStream') throw new CsError('java-scanner-in', e.tok, {});
+      return { t: 'Scanner', ev: () => makeScanner() };
+    }
     if (EXCEPTIONS.has(type)) {
       const msg = args[0] ? args[0].ev : null;
       return { t: type, ev: (f) => exObj(type, msg ? msg(f) : `Exception of type 'System.${type}' was thrown.`) };
@@ -1114,7 +1315,7 @@ export function compile(src) {
         },
       };
     }
-    throw nameError(tokEnd(e.tok, 3), type, [...KNOWN_TYPES, ...classes.keys()], 'cs-unknown-type');
+    throw nameError(tokEnd(e.tok, 3), type, [...KNOWN, ...classes.keys()], 'cs-unknown-type');
   }
 
   // ---------- calls ----------
@@ -1200,9 +1401,9 @@ export function compile(src) {
         const evs = argEvs(m, args, ctx);
         return { t: m.ret, ev: (f) => callUser(m, null, evs.map((x) => x(f))) };
       }
-      const table = STATIC_METHODS[type] || {};
+      const table = (J ? JSTATIC_METHODS : STATIC_METHODS)[type] || {};
       const impl = table[name];
-      if (!impl) throw memberError(ntok, type, name, [...Object.keys(table), ...Object.keys(STATIC_PROPS[type] || {})]);
+      if (!impl) throw memberError(ntok, type, name, [...Object.keys(table), ...Object.keys((J ? JSTATIC_PROPS : STATIC_PROPS)[type] || {})]);
       return impl(args, { tok: fn.nameTok, argTypes, ctx, call: e });
     }
     // instance call
@@ -1218,15 +1419,16 @@ export function compile(src) {
         if (objC.isBase) return { t: m.ret, ev: (f) => { const self = f.self; const fr = new Array(m.nslots); fr.self = self; const vals = evs.map((x) => x(f)); for (let i = 0; i < vals.length; i++) fr[i] = vals[i]; const s = m.code(fr); return s === RET ? fr.rv : undefined; } };
         return { t: m.ret, ev: (f) => callUser(m, m.isStatic ? null : nullCheck(O(f)), evs.map((x) => x(f))) };
       }
-      if (name === 'ToString' && !args.length) return { t: 'string', ev: (f) => toStr(nullCheck(O(f)), t) };
-      if (name === 'Equals' && args.length === 1) return { t: 'bool', ev: (f) => nullCheck(O(f)) === args[0].ev(f) };
+      if (name === (J ? 'toString' : 'ToString') && !args.length) return { t: 'string', ev: (f) => toStr(nullCheck(O(f)), t) };
+      if (name === (J ? 'equals' : 'Equals') && args.length === 1) return { t: 'bool', ev: (f) => nullCheck(O(f)) === args[0].ev(f) };
+      if (J && name === 'hashCode' && !args.length) return { t: 'int', ev: (f) => parseInt(javaHash(nullCheck(O(f))), 16) | 0 };
       if (name === 'GetType') throw new CsError('cs-unsupported', ntok, { what: 'GetType()' });
       const cand = [];
       for (let c = info; c; c = c.baseInfo) cand.push(...c.methods.keys(), ...c.fields.keys(), ...c.props.keys());
-      throw memberError(ntok, t, name, [...cand.filter((n) => !n.startsWith('__')), 'ToString', 'Equals']);
+      throw memberError(ntok, t, name, [...cand.filter((n) => !n.startsWith('__')), ...(J ? ['toString', 'equals'] : ['ToString', 'Equals'])]);
     }
-    const impl = instanceMethod(t, name);
-    if (!impl) throw memberError(ntok, t, name, [...instanceMethodNames(t), ...Object.keys(instanceProps(t) || {})]);
+    const impl = J ? jInstanceMethod(t, name) : instanceMethod(t, name);
+    if (!impl) throw memberError(ntok, t, name, J ? [...jInstanceMethodNames(t), ...Object.keys(jInstanceProps(t) || {})] : [...instanceMethodNames(t), ...Object.keys(instanceProps(t) || {})]);
     return impl(O, args, { tok: fn.nameTok, argTypes, objType: t, ctx });
   }
 
@@ -1523,13 +1725,268 @@ export function compile(src) {
     return null;
   }
 
+  // ================================================================ Java library
+  // Same idea as the C# library above, with Java's names: System.out.println, Scanner, Integer.parseInt...
+  const jm = (fn, t, n = [0, 9], check) => (O, a, info) => {
+    if (a.length < n[0] || a.length > n[1]) throw new CsError(a.length < n[0] ? 'too-few-args' : 'too-many-args', info.tok, { func: info.name || '' });
+    if (check) check(a, info);
+    const evs = a.map((x) => x.ev), ts = a.map((x) => x.t);
+    return { t: typeof t === 'function' ? t(info.objType, a) : t, ev: (f) => fn(nullCheck(O(f)), evs.map((e) => e(f)), ts, info.objType) };
+  };
+  const jcmp = (x, y) => { for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x.charCodeAt(i) - y.charCodeAt(i); return x.length - y.length; };
+  const strBounds = (s, i) => { if (i < 0 || i >= s.length) fail('StringIndexOutOfBoundsException', `Index ${i} out of bounds for length ${s.length}`, { index: i, length: s.length }); };
+  const listBounds = (l, i, n = l.items.length) => { if (i < 0 || i >= n) fail('IndexOutOfBoundsException', `Index ${i} out of bounds for length ${l.items.length}`, { index: i, length: l.items.length }); };
+  const needInt = (a) => { if (a[0] && !INTEGRAL.has(a[0].t)) throw convError(a[0].tok, a[0].t, 'int', a[0].ast); };
+
+  const JSTRING_M = {
+    length: jm((s) => s.length, 'int', [0, 0]),
+    charAt: jm((s, [i]) => { strBounds(s, i); return s.charCodeAt(i); }, 'char', [1, 1], needInt),
+    substring: jm((s, [a, b]) => {
+      const e = b === undefined ? s.length : b;
+      if (a < 0 || e > s.length || a > e) fail('StringIndexOutOfBoundsException', `begin ${a}, end ${e}, length ${s.length}`, { index: a < 0 || a > e ? a : e, length: s.length });
+      return s.slice(a, e);
+    }, 'string', [1, 2], needInt),
+    indexOf: jm((s, [x, from], [t]) => s.indexOf(asText(x, t), from || 0), 'int', [1, 2]),
+    lastIndexOf: jm((s, [x], [t]) => s.lastIndexOf(asText(x, t)), 'int', [1, 1]),
+    contains: jm((s, [x], [t]) => s.includes(asText(x, t)), 'bool', [1, 1]),
+    equals: jm((s, [x]) => s === x, 'bool', [1, 1]),
+    equalsIgnoreCase: jm((s, [x]) => x !== null && s.toLowerCase() === String(x).toLowerCase(), 'bool', [1, 1]),
+    toUpperCase: jm((s) => s.toUpperCase(), 'string', [0, 0]),
+    toLowerCase: jm((s) => s.toLowerCase(), 'string', [0, 0]),
+    trim: jm((s) => s.trim(), 'string', [0, 0]),
+    strip: jm((s) => s.trim(), 'string', [0, 0]),
+    isEmpty: jm((s) => s.length === 0, 'bool', [0, 0]),
+    isBlank: jm((s) => s.trim().length === 0, 'bool', [0, 0]),
+    startsWith: jm((s, [x]) => s.startsWith(x), 'bool', [1, 1]),
+    endsWith: jm((s, [x]) => s.endsWith(x), 'bool', [1, 1]),
+    replace: jm((s, [a, b], [ta, tb]) => s.split(asText(a, ta)).join(asText(b, tb)), 'string', [2, 2]),
+    replaceAll: jm((s, [re, r]) => s.replace(new RegExp(re, 'g'), String(r).replace(/\$(\d)/g, '$$$1')), 'string', [2, 2]),
+    split: jm((s, [re, lim]) => { const parts = s.split(new RegExp(re)); if (!lim) while (parts.length > 1 && parts[parts.length - 1] === '') parts.pop(); return parts; }, 'string[]', [1, 2]),
+    compareTo: jm((s, [x]) => jcmp(s, x), 'int', [1, 1]),
+    compareToIgnoreCase: jm((s, [x]) => jcmp(s.toLowerCase(), String(x).toLowerCase()), 'int', [1, 1]),
+    toCharArray: jm((s) => Array.from(s, (c) => c.charCodeAt(0)), 'char[]', [0, 0]),
+    concat: jm((s, [x]) => s + x, 'string', [1, 1]),
+    repeat: jm((s, [n]) => s.repeat(Math.max(0, n)), 'string', [1, 1]),
+    matches: jm((s, [re]) => new RegExp('^(?:' + re + ')$').test(s), 'bool', [1, 1]),
+    toString: jm((s) => s, 'string', [0, 0]),
+    hashCode: jm((s) => { let h = 0; for (const c of s) h = (Math.imul(31, h) + c.charCodeAt(0)) | 0; return h; }, 'int', [0, 0]),
+  };
+
+  const elemT = (t) => (gen(t) ? gen(t).args[0] : 'object');
+  const checkElem = (idx) => (a, info) => { const T = elemT(info.objType); if (a[idx] && !canConvert(a[idx].t, T)) throw convError(a[idx].tok, a[idx].t, T, a[idx].ast); };
+  const JLIST_M = {
+    add: (O, a, info) => {
+      if (a.length === 2) return jm((l, [i, x]) => { listBounds(l, i, l.items.length + 1); l.items.splice(i, 0, x); l.ver++; }, 'void', [2, 2], checkElem(1))(O, a, info);
+      return jm((l, [x]) => { l.items.push(x); l.ver++; return true; }, 'bool', [1, 1], checkElem(0))(O, a, info);
+    },
+    get: jm((l, [i]) => { listBounds(l, i); return l.items[i]; }, (t) => elemT(t), [1, 1], needInt),
+    set: jm((l, [i, x]) => { listBounds(l, i); const old = l.items[i]; l.items[i] = x; return old; }, (t) => elemT(t), [2, 2], checkElem(1)),
+    size: jm((l) => l.items.length, 'int', [0, 0]),
+    isEmpty: jm((l) => l.items.length === 0, 'bool', [0, 0]),
+    clear: jm((l) => { l.items.length = 0; l.ver++; }, 'void', [0, 0]),
+    contains: jm((l, [x]) => l.items.includes(x), 'bool', [1, 1]),
+    indexOf: jm((l, [x]) => l.items.indexOf(x), 'int', [1, 1]),
+    lastIndexOf: jm((l, [x]) => l.items.lastIndexOf(x), 'int', [1, 1]),
+    remove: (O, a, info) => {
+      // list.remove(2) removes position 2; list.remove("Ali") removes that value
+      if (a[0] && INTEGRAL.has(a[0].t) && a[0].t !== 'char') return jm((l, [i]) => { listBounds(l, i); l.ver++; return l.items.splice(i, 1)[0]; }, (t) => elemT(t), [1, 1])(O, a, info);
+      return jm((l, [x]) => { const i = l.items.indexOf(x); if (i < 0) return false; l.items.splice(i, 1); l.ver++; return true; }, 'bool', [1, 1])(O, a, info);
+    },
+    addAll: jm((l, [x]) => { l.items.push(...(Array.isArray(x) ? x : x.items)); l.ver++; return true; }, 'bool', [1, 1]),
+    toString: jm((l, a, ts, t) => toStr(l, t), 'string', [0, 0]),
+  };
+  const kvT = (t) => (gen(t) ? gen(t).args : ['object', 'object']);
+  const JMAP_M = {
+    put: jm((d, [k, v]) => { const old = d.map.has(k) ? d.map.get(k) : null; if (!d.map.has(k)) d.ver++; d.map.set(k, v); return old; }, (t) => kvT(t)[1], [2, 2]),
+    get: jm((d, [k]) => (d.map.has(k) ? d.map.get(k) : null), (t) => kvT(t)[1], [1, 1]),
+    getOrDefault: jm((d, [k, x]) => (d.map.has(k) ? d.map.get(k) : x), (t) => kvT(t)[1], [2, 2]),
+    containsKey: jm((d, [k]) => d.map.has(k), 'bool', [1, 1]),
+    containsValue: jm((d, [v]) => [...d.map.values()].includes(v), 'bool', [1, 1]),
+    remove: jm((d, [k]) => { const old = d.map.has(k) ? d.map.get(k) : null; if (d.map.delete(k)) d.ver++; return old; }, (t) => kvT(t)[1], [1, 1]),
+    size: jm((d) => d.map.size, 'int', [0, 0]),
+    isEmpty: jm((d) => d.map.size === 0, 'bool', [0, 0]),
+    clear: jm((d) => { d.map.clear(); d.ver++; }, 'void', [0, 0]),
+    putIfAbsent: jm((d, [k, v]) => { if (d.map.has(k)) return d.map.get(k); d.map.set(k, v); d.ver++; return null; }, (t) => kvT(t)[1], [2, 2]),
+    keySet: jm((d) => new CsList([...d.map.keys()]), (t) => `List<${kvT(t)[0]}>`, [0, 0]),
+    values: jm((d) => new CsList([...d.map.values()]), (t) => `List<${kvT(t)[1]}>`, [0, 0]),
+    entrySet: jm((d, a, ts, t) => new CsList([...d.map.entries()].map(([k, v]) => ({ kv: true, k, v, kt: kvT(t)[0], vt: kvT(t)[1] }))), (t) => `List<KeyValuePair<${kvT(t).join(',')}>>`, [0, 0]),
+    toString: jm((d, a, ts, t) => toStr(d, t), 'string', [0, 0]),
+  };
+  const JENTRY_M = {
+    getKey: jm((kv) => kv.k, (t) => kvT(t)[0], [0, 0]),
+    getValue: jm((kv) => kv.v, (t) => kvT(t)[1], [0, 0]),
+  };
+  const JSCANNER_M = {
+    nextInt: jm((sc) => scanInt(sc, 'int'), 'int', [0, 0]),
+    nextLong: jm((sc) => scanInt(sc, 'long'), 'long', [0, 0]),
+    nextDouble: jm((sc) => scanDouble(sc), 'double', [0, 0]),
+    nextFloat: jm((sc) => scanDouble(sc), 'float', [0, 0]),
+    nextBoolean: jm((sc) => { const t = scanToken(sc).toLowerCase(); if (t !== 'true' && t !== 'false') fail('InputMismatchException', `For input string: "${t}"`, { value: t, target: 'boolean' }); return t === 'true'; }, 'bool', [0, 0]),
+    next: jm((sc) => scanToken(sc), 'string', [0, 0]),
+    nextLine: jm((sc) => scanLine(sc), 'string', [0, 0]),
+    hasNext: jm((sc) => scanPeek(sc) !== null, 'bool', [0, 0]),
+    hasNextInt: jm((sc) => { const p = scanPeek(sc); return p !== null && /^[+-]?\d+$/.test(p); }, 'bool', [0, 0]),
+    hasNextDouble: jm((sc) => { const p = scanPeek(sc); return p !== null && /^[+-]?(\d+\.?\d*|\.\d+)$/.test(p); }, 'bool', [0, 0]),
+    hasNextLine: jm((sc) => { if (sc.buf !== null) return true; const l = rt.readLine(); if (l === null) return false; sc.buf = l; return true; }, 'bool', [0, 0]),
+    close: jm(() => {}, 'void', [0, 0]),
+  };
+  const jprint = (nl) => (O, a, info) => {
+    if (a.length > 1) throw new CsError('cs-write-args', info.tok, { func: nl ? 'println' : 'print' });
+    if (a[0] && a[0].t === 'void') throw new CsError('cs-void-value', a[0].tok, {});
+    const A = a[0] ? a[0].ev : null, t = a[0] ? a[0].t : null;
+    const toChars = t === 'char[]';
+    return { t: 'void', ev: (f) => { const v = A ? A(f) : ''; rt.out((A ? (toChars && v ? String.fromCharCode(...v) : toStr(v, t)) : '') + (nl ? '\n' : '')); } };
+  };
+  const jprintf = (O, a, info) => {
+    if (!a.length) throw new CsError('too-few-args', info.tok, { func: 'printf' });
+    const F = a[0].ev, rest = a.slice(1), evs = rest.map((x) => x.ev), ts = rest.map((x) => x.t);
+    return { t: 'void', ev: (f) => { rt.out(javaFormat(F(f), evs.map((e) => e(f)), ts)); } };
+  };
+  const JPRINT_M = { println: jprint(true), print: jprint(false), printf: jprintf, format: jprintf, flush: jm(() => {}, 'void', [0, 0]) };
+  const JRANDOM_M = {
+    nextInt: (O, a) => { const evs = a.map((x) => x.ev); return { t: 'int', ev: (f) => { nullCheck(O(f)); const v = evs.map((e) => e(f)); if (!v.length) return (Math.random() * 4294967296 - 2147483648) | 0; const lo = v.length === 2 ? v[0] : 0, hi = v[v.length - 1]; if (hi <= lo) fail('IllegalArgumentException', 'bound must be positive'); return lo + Math.floor(Math.random() * (hi - lo)); } }; },
+    nextDouble: jm(() => Math.random(), 'double', [0, 0]),
+    nextBoolean: jm(() => Math.random() < 0.5, 'bool', [0, 0]),
+  };
+  const JEX_M = {
+    getMessage: jm((e) => e.message ?? null, 'string', [0, 0]),
+    toString: jm((e) => toStr(e, 'Exception'), 'string', [0, 0]),
+    printStackTrace: jm((e) => { (rt.err || rt.out)(toStr(e, 'Exception') + '\n\tat Main.main(Main.java)\n'); }, 'void', [0, 0]),
+  };
+
+  function jInstanceProps(t) {
+    if (isArr(t)) return { length: { t: 'int', get: (a) => a.length } };
+    return null;
+  }
+  function jTable(t) {
+    if (t === 'string') return JSTRING_M;
+    const g = gen(t);
+    if (g && g.name === 'List') return JLIST_M;
+    if (g && g.name === 'Dictionary') return JMAP_M;
+    if (g && g.name === 'KeyValuePair') return JENTRY_M;
+    if (t === 'Scanner') return JSCANNER_M;
+    if (t === 'PrintStream') return JPRINT_M;
+    if (t === 'Random') return JRANDOM_M;
+    if (EXCEPTIONS.has(t)) return JEX_M;
+    return null;
+  }
+  function jInstanceMethodNames(t) { return Object.keys(jTable(t) || {}); }
+  function jInstanceMethod(t, name) {
+    const table = jTable(t);
+    const m = table && table[name];
+    return m ? (O, a, info) => m(O, a, { ...info, name }) : null;
+  }
+
+  // static helpers: Integer.parseInt, Math.max, Arrays.toString...
+  const js = (fn, t, n = [0, 9]) => (a, info) => {
+    if (a.length < n[0] || a.length > n[1]) throw new CsError(a.length < n[0] ? 'too-few-args' : 'too-many-args', info.tok, { func: '' });
+    const evs = a.map((x) => x.ev), ts = a.map((x) => x.t);
+    return { t: typeof t === 'function' ? t(a) : t, ev: (f) => fn(evs.map((e) => e(f)), ts) };
+  };
+  const jparseInt = (s, kind = 'int') => {
+    if (s === null || s === undefined) fail('NumberFormatException', 'Cannot parse null string: null', { value: 'null', target: kind });
+    const str = String(s);
+    if (!/^[+-]?\d+$/.test(str) || (kind === 'int' && (Number(str) > 2147483647 || Number(str) < -2147483648))) fail('NumberFormatException', `For input string: "${str}"`, { value: str, target: kind });
+    return Number(str);
+  };
+  const jparseDouble = (s) => {
+    if (s === null || s === undefined) fail('NullPointerException', null);
+    const str = String(s).trim();
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[dDfF]?$/.test(str)) fail('NumberFormatException', `For input string: "${s}"`, { value: s, target: 'double' });
+    return parseFloat(str);
+  };
+  const numT = (a) => a.map((x) => x.t).reduce(arith, 'int');
+  const itemsOf = (v) => (Array.isArray(v) ? v : nullCheck(v).items);
+  const jcmpAny = (x, y) => (typeof x === 'string' ? jcmp(x, y) : x - y);
+  const JSTATIC_METHODS = {
+    System: {
+      exit: js(([c]) => { throw new JavaExit(c); }, 'void', [1, 1]),
+      currentTimeMillis: js(() => Date.now(), 'long', [0, 0]),
+      nanoTime: js(() => Math.round(performance.now() * 1e6), 'long', [0, 0]),
+    },
+    Math: {
+      abs: (a, i) => mathNum(Math.abs)(a, i), max: (a, i) => mathNum(Math.max)(a, i), min: (a, i) => mathNum(Math.min)(a, i),
+      pow: mathNum(Math.pow, 'double'), sqrt: mathNum(Math.sqrt, 'double'), cbrt: mathNum(Math.cbrt, 'double'),
+      floor: mathNum(Math.floor, 'double'), ceil: mathNum(Math.ceil, 'double'), rint: mathNum((x) => roundEven(x), 'double'),
+      round: (a, i) => mathNum((x) => Math.floor(x + 0.5), a[0] && a[0].t === 'float' ? 'int' : 'long')(a, i),
+      random: js(() => Math.random(), 'double', [0, 0]),
+      log: mathNum(Math.log, 'double'), log10: mathNum(Math.log10, 'double'), exp: mathNum(Math.exp, 'double'),
+      sin: mathNum(Math.sin, 'double'), cos: mathNum(Math.cos, 'double'), tan: mathNum(Math.tan, 'double'),
+      hypot: mathNum(Math.hypot, 'double'), signum: mathNum(Math.sign, 'double'),
+      toRadians: mathNum((x) => (x * Math.PI) / 180, 'double'), toDegrees: mathNum((x) => (x * 180) / Math.PI, 'double'),
+      floorMod: mathNum((x, y) => { if (y === 0) fail('DivideByZeroException', ''); return ((x % y) + y) % y; }, 'int'),
+      floorDiv: mathNum((x, y) => { if (y === 0) fail('DivideByZeroException', ''); return Math.floor(x / y); }, 'int'),
+    },
+    Integer: {
+      parseInt: js(([s]) => jparseInt(s), 'int', [1, 2]), valueOf: js(([s], [t]) => (t === 'string' ? jparseInt(s) : s), 'int', [1, 1]),
+      toString: js(([x]) => String(x), 'string', [1, 1]), max: js(([x, y]) => Math.max(x, y), 'int', [2, 2]), min: js(([x, y]) => Math.min(x, y), 'int', [2, 2]),
+      sum: js(([x, y]) => (x + y) | 0, 'int', [2, 2]), compare: js(([x, y]) => (x < y ? -1 : x > y ? 1 : 0), 'int', [2, 2]),
+      toBinaryString: js(([x]) => (x >>> 0).toString(2), 'string', [1, 1]),
+    },
+    Long: { parseLong: js(([s]) => jparseInt(s, 'long'), 'long', [1, 1]), valueOf: js(([s], [t]) => (t === 'string' ? jparseInt(s, 'long') : s), 'long', [1, 1]), toString: js(([x]) => String(x), 'string', [1, 1]) },
+    Double: {
+      parseDouble: js(([s]) => jparseDouble(s), 'double', [1, 1]), valueOf: js(([s], [t]) => (t === 'string' ? jparseDouble(s) : s), 'double', [1, 1]),
+      toString: js(([x]) => fmtDoubleJava(x), 'string', [1, 1]), compare: js(([x, y]) => (x < y ? -1 : x > y ? 1 : 0), 'int', [2, 2]),
+      isNaN: js(([x]) => Number.isNaN(x), 'bool', [1, 1]),
+    },
+    Boolean: { parseBoolean: js(([s]) => String(s).toLowerCase() === 'true', 'bool', [1, 1]), valueOf: js(([s], [t]) => (t === 'string' ? String(s).toLowerCase() === 'true' : s), 'bool', [1, 1]), toString: js(([x]) => String(x), 'string', [1, 1]) },
+    String: {
+      valueOf: (a) => { const A = a[0].ev, t = a[0].t; return { t: 'string', ev: (f) => (t === 'char[]' ? String.fromCharCode(...A(f)) : toStr(A(f), t)) }; },
+      format: (a, i) => { if (!a.length) throw new CsError('too-few-args', i.tok, { func: 'String.format' }); const F = a[0].ev, rest = a.slice(1); return { t: 'string', ev: (f) => javaFormat(F(f), rest.map((x) => x.ev(f)), rest.map((x) => x.t)) }; },
+      join: (a, i) => {
+        if (a.length < 2) throw new CsError('too-few-args', i.tok, { func: 'String.join' });
+        const S = a[0].ev;
+        if (a.length === 2 && (isArr(a[1].t) || gen(a[1].t))) { const A = a[1].ev; return { t: 'string', ev: (f) => itemsOf(A(f)).join(S(f)) }; }
+        const rest = a.slice(1);
+        return { t: 'string', ev: (f) => rest.map((x) => toStr(x.ev(f), x.t)).join(S(f)) };
+      },
+    },
+    Character: {
+      isDigit: charTest((c) => c >= 48 && c <= 57), isLetter: charTest((c) => /\p{L}/u.test(String.fromCharCode(c))), isAlphabetic: charTest((c) => /\p{L}/u.test(String.fromCharCode(c))),
+      isLetterOrDigit: charTest((c) => /[\p{L}\d]/u.test(String.fromCharCode(c))), isUpperCase: charTest((c) => /\p{Lu}/u.test(String.fromCharCode(c))),
+      isLowerCase: charTest((c) => /\p{Ll}/u.test(String.fromCharCode(c))), isWhitespace: charTest((c) => /\s/.test(String.fromCharCode(c))),
+      toUpperCase: charMap((x) => x.toUpperCase()), toLowerCase: charMap((x) => x.toLowerCase()),
+      getNumericValue: (a) => { const A = a[0].ev; return { t: 'int', ev: (f) => { const c = A(f); return c >= 48 && c <= 57 ? c - 48 : /[a-z]/i.test(String.fromCharCode(c)) ? String.fromCharCode(c).toLowerCase().charCodeAt(0) - 87 : -1; } }; },
+      toString: js(([c]) => String.fromCharCode(c), 'string', [1, 1]),
+    },
+    Arrays: {
+      toString: (a, i) => { needArgs(a, 1, i.tok, 'Arrays.toString'); const A = a[0].ev, et = isArr(a[0].t) ? elemOf(a[0].t) : 'object'; return { t: 'string', ev: (f) => { const v = A(f); return v === null ? 'null' : '[' + v.map((x) => toStr(x, et)).join(', ') + ']'; } }; },
+      sort: js(([arr]) => { nullCheck(arr).sort(jcmpAny); }, 'void', [1, 1]),
+      fill: js(([arr, v]) => { nullCheck(arr).fill(v); }, 'void', [2, 2]),
+      copyOf: (a) => { const A = a[0].ev, N = a[1].ev, et = isArr(a[0].t) ? elemOf(a[0].t) : 'object'; return { t: a[0].t, ev: (f) => { const src = nullCheck(A(f)), n = N(f); return Array.from({ length: n }, (_, k) => (k < src.length ? src[k] : defaultOf(et))); } }; },
+      equals: js(([x, y]) => x === y || (!!x && !!y && x.length === y.length && x.every((v, k) => v === y[k])), 'bool', [2, 2]),
+      asList: (a) => {
+        if (a.length === 1 && isArr(a[0].t)) { const A = a[0].ev; return { t: `List<${elemOf(a[0].t)}>`, ev: (f) => new CsList([...nullCheck(A(f))]) }; }
+        const evs = a.map((x) => x.ev); return { t: `List<${a[0] ? a[0].t : 'object'}>`, ev: (f) => new CsList(evs.map((e) => e(f))) };
+      },
+    },
+    Collections: {
+      sort: js(([l]) => { nullCheck(l).items.sort(jcmpAny); l.ver++; }, 'void', [1, 1]),
+      reverse: js(([l]) => { nullCheck(l).items.reverse(); l.ver++; }, 'void', [1, 1]),
+      shuffle: js(([l]) => { const it = nullCheck(l).items; for (let k = it.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [it[k], it[j]] = [it[j], it[k]]; } l.ver++; }, 'void', [1, 1]),
+      max: (a) => { const A = a[0].ev; return { t: elemT(a[0].t), ev: (f) => { const it = nullCheck(A(f)).items; if (!it.length) fail('NoSuchElementException', null); return it.reduce((m, x) => (jcmpAny(x, m) > 0 ? x : m)); } }; },
+      min: (a) => { const A = a[0].ev; return { t: elemT(a[0].t), ev: (f) => { const it = nullCheck(A(f)).items; if (!it.length) fail('NoSuchElementException', null); return it.reduce((m, x) => (jcmpAny(x, m) < 0 ? x : m)); } }; },
+      frequency: js(([l, x]) => nullCheck(l).items.filter((v) => v === x).length, 'int', [2, 2]),
+      swap: js(([l, i, j]) => { const it = nullCheck(l).items; [it[i], it[j]] = [it[j], it[i]]; }, 'void', [3, 3]),
+    },
+  };
+  void numT;
+  const JSTATIC_PROPS = {
+    System: { out: { t: 'PrintStream', ev: () => 'stdout' }, err: { t: 'PrintStream', ev: () => 'stderr' }, in: { t: 'InputStream', ev: () => 'stdin' } },
+    Math: { PI: { t: 'double', ev: () => Math.PI }, E: { t: 'double', ev: () => Math.E } },
+    Integer: { MAX_VALUE: { t: 'int', ev: () => 2147483647 }, MIN_VALUE: { t: 'int', ev: () => -2147483648 } },
+    Long: { MAX_VALUE: { t: 'long', ev: () => Number.MAX_SAFE_INTEGER }, MIN_VALUE: { t: 'long', ev: () => Number.MIN_SAFE_INTEGER } },
+    Double: { MAX_VALUE: { t: 'double', ev: () => Number.MAX_VALUE }, MIN_VALUE: { t: 'double', ev: () => 5e-324 }, POSITIVE_INFINITY: { t: 'double', ev: () => Infinity }, NEGATIVE_INFINITY: { t: 'double', ev: () => -Infinity }, NaN: { t: 'double', ev: () => NaN } },
+  };
+
   // ================================================================ compile all classes
   // 1) static field/property initializers, 2) every method body (to find all mistakes before running)
   for (const info of classes.values()) {
     const sctx = { cls: info, method: { ret: 'void' }, isStatic: true, scope: new Scope(null), nslots: 0, loops: 0, switches: 0 };
     const ictx = { cls: info, method: { ret: 'void' }, isStatic: false, scope: new Scope(null), nslots: 0, loops: 0, switches: 0 };
     for (const fd of info.fields.values()) {
-      if (!isKnownType(fd.type)) throw nameError(fd.tok, fd.type, [...KNOWN_TYPES, ...classes.keys()], 'cs-unknown-type');
+      if (!isKnownType(fd.type)) throw nameError(fd.tok, fd.type, [...KNOWN, ...classes.keys()], 'cs-unknown-type');
+      if (J && fd.init && fd.init.k === 'new' && /<>$/.test(fd.init.type)) fd.init.type = fd.init.type.slice(0, -2) + '<' + (gen(fd.type) ? gen(fd.type).args.join(',') : '') + '>';
       if (fd.init) {
         const c = fd.init.k === 'arrinit' ? compileArrInit(fd.init, elemOf(fd.type), fd.isStatic ? sctx : ictx) : expectType(compileExpr(fd.init, fd.isStatic ? sctx : ictx), fd.type, fd.init.tok, fd.init);
         fd.initEv = c.ev;
@@ -1551,24 +2008,31 @@ export function compile(src) {
   // find Main
   let main = null;
   for (const info of classes.values()) {
-    const list = info.methods.get('Main');
+    const list = info.methods.get(J ? 'main' : 'Main');
     if (list) { const m = list.find((x) => x.isStatic); if (m) { main = m; break; } }
   }
   if (!main) {
     let lower = null;
+    const want = J ? 'main' : 'Main';
     for (const info of classes.values()) for (const k of info.methods.keys()) if (k.toLowerCase() === 'main') lower = info.methods.get(k)[0];
-    if (lower && !lower.isStatic && lower.name === 'Main') throw new CsError('cs-main-static', lower.tok, {});
-    if (lower) throw new CsError('cs-case', tokEnd(lower.tok, 4), { name: lower.name, suggestion: 'Main' }, { fix: { line: lower.tok.line, col: lower.tok.col, endLine: lower.tok.line, endCol: lower.tok.col + 4, text: 'Main' } });
+    if (lower && !lower.isStatic && lower.name === want) throw new CsError('cs-main-static', lower.tok, {});
+    if (lower) throw new CsError('cs-case', tokEnd(lower.tok, 4), { name: lower.name, suggestion: want }, { fix: { line: lower.tok.line, col: lower.tok.col, endLine: lower.tok.line, endCol: lower.tok.col + 4, text: want } });
     throw new CsError('cs-no-main', { line: 1, col: 1, endLine: 1, endCol: 2 }, {});
   }
 
   return {
     warnings,
     run(io) {
-      rt = { out: io.out, readLine: io.readLine, line: 1 };
-      for (const info of classes.values()) for (const init of info.staticInits) init();
-      const args = main.params.length ? [[]] : [];
-      callUser(main, null, args);
+      DIALECT = dialect;
+      rt = { out: io.out, err: io.err || io.out, readLine: io.readLine, line: 1 };
+      try {
+        for (const info of classes.values()) for (const init of info.staticInits) init();
+        const args = main.params.length ? [[]] : [];
+        callUser(main, null, args);
+      } catch (err) {
+        if (err instanceof JavaExit) return; // System.exit(...)
+        throw err;
+      }
     },
     get line() { return rt.line; },
   };

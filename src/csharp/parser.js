@@ -21,16 +21,25 @@ const KEYWORDS = new Set([
   'null', 'switch', 'case', 'default', 'try', 'catch', 'finally', 'throw', 'this', 'base', 'const', 'readonly',
   'out', 'ref', 'params', 'is', 'as', 'virtual', 'override', 'abstract', 'sealed', 'interface', 'enum', 'get', 'set',
 ]);
+// Java's keywords (the C# list above has words like "out" that are normal names in Java: System.out).
+const KEYWORDS_JAVA = new Set([
+  'abstract', 'break', 'case', 'catch', 'class', 'continue', 'default', 'do', 'else', 'enum', 'extends', 'final',
+  'finally', 'for', 'if', 'implements', 'import', 'instanceof', 'interface', 'new', 'null', 'package', 'private',
+  'protected', 'public', 'return', 'static', 'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'try',
+  'void', 'while', 'true', 'false', 'transient', 'volatile', 'native', 'strictfp',
+]);
 // Words that are keywords only in some places (they can still be variable names).
 const SOFT = new Set(['get', 'set', 'var', 'value']);
 
 export const PRIMITIVES = new Set(['int', 'long', 'short', 'byte', 'double', 'float', 'decimal', 'bool', 'char', 'string', 'object', 'var', 'uint', 'ulong']);
 
-const OPS = ['<<=', '>>=', '??=', '=>', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '??', '?.',
+const OPS = ['<<=', '>>=', '??=', '=>', '->', '::', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '??', '?.',
   '+', '-', '*', '/', '%', '=', '<', '>', '!', '&', '|', '^', '~', '?', ':', ';', ',', '.', '(', ')', '[', ']', '{', '}'];
 
 // ---------------------------------------------------------------- lexer
-export function lex(src, line0 = 1, col0 = 1) {
+export function lex(src, line0 = 1, col0 = 1, dialect = 'cs') {
+  const java = dialect === 'java';
+  const KW = java ? KEYWORDS_JAVA : KEYWORDS;
   const toks = [];
   let i = 0, line = line0, col = col0;
   const at = (k = 0) => src[i + k];
@@ -54,7 +63,14 @@ export function lex(src, line0 = 1, col0 = 1) {
       adv(2);
       continue;
     }
-    if (c === '#') { while (i < src.length && at() !== '\n') adv(); continue; } // #region etc.
+    if (!java && c === '#') { while (i < src.length && at() !== '\n') adv(); continue; } // #region etc.
+    // Java annotations like @Override are only notes for the compiler: skip them.
+    if (java && c === '@' && /[A-Za-z]/.test(at(1) || '')) {
+      adv();
+      while (/[A-Za-z0-9_.]/.test(at() || '')) adv();
+      if (at() === '(') { let d = 0; do { if (at() === '(') d++; if (at() === ')') d--; adv(); } while (i < src.length && d > 0); }
+      continue;
+    }
     const sl = line, sc = col;
 
     // numbers
@@ -91,16 +107,16 @@ export function lex(src, line0 = 1, col0 = 1) {
     }
 
     // identifiers / keywords (also @verbatim names)
-    if (/[A-Za-z_]/.test(c) || (c === '@' && /[A-Za-z_]/.test(at(1) || ''))) {
+    if (/[A-Za-z_]/.test(c) || (java && c === '$') || (!java && c === '@' && /[A-Za-z_]/.test(at(1) || ''))) {
       if (c === '@') adv();
       let s = '';
-      while (/[A-Za-z0-9_]/.test(at() || '')) { s += at(); adv(); }
-      push(KEYWORDS.has(s) && !SOFT.has(s) ? 'kw' : 'id', s, sl, sc);
+      while (/[A-Za-z0-9_$]/.test(at() || '')) { s += at(); adv(); }
+      push(KW.has(s) && !SOFT.has(s) ? 'kw' : 'id', s, sl, sc);
       continue;
     }
 
     // strings: "..."  @"..."  $"..."  $@"..."  @$"..."
-    if (c === '"' || ((c === '@' || c === '$') && (at(1) === '"' || ((at(1) === '@' || at(1) === '$') && at(2) === '"')))) {
+    if (c === '"' || (!java && (c === '@' || c === '$') && (at(1) === '"' || ((at(1) === '@' || at(1) === '$') && at(2) === '"')))) {
       let interp = false, verbatim = false;
       while (at() !== '"') { if (at() === '$') interp = true; if (at() === '@') verbatim = true; adv(); }
       adv(); // opening quote
@@ -184,19 +200,19 @@ export function lex(src, line0 = 1, col0 = 1) {
 }
 
 // ---------------------------------------------------------------- parser
-const MODIFIERS = new Set(['public', 'private', 'protected', 'internal', 'static', 'readonly', 'const', 'virtual', 'override', 'abstract', 'sealed']);
+const MODIFIERS = new Set(['public', 'private', 'protected', 'internal', 'static', 'readonly', 'const', 'virtual', 'override', 'abstract', 'sealed', 'final', 'synchronized', 'transient', 'volatile', 'native', 'strictfp']);
 const ASSIGN_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=', '??=']);
 
-export function parse(src) {
-  const toks = lex(src);
-  const p = new Parser(toks);
+export function parse(src, dialect = 'cs') {
+  const toks = lex(src, 1, 1, dialect);
+  const p = new Parser(toks, dialect);
   const prog = p.program();
   prog.warnings = p.warnings;
   return prog;
 }
 
 class Parser {
-  constructor(toks) { this.toks = toks; this.pos = 0; this.warnings = []; }
+  constructor(toks, dialect = 'cs') { this.toks = toks; this.pos = 0; this.warnings = []; this.dialect = dialect; this.java = dialect === 'java'; }
   // if (x); { ... }  — the ; ends the if right away. Real C# only warns, so we warn too.
   emptyBodyWarning(kw) {
     const t = this.peek();
@@ -241,6 +257,7 @@ class Parser {
     let name;
     if ((t.t === 'kw' && t.v === 'void') || (t.t === 'id')) { name = this.next().v; }
     else return null;
+    if (this.java && name === 'Map' && this.is('.') && this.isId(1) && this.peek(1).v === 'Entry') { this.next(); this.next(); name = 'Map.Entry'; }
     if (name === 'System' && this.is('.')) { this.next(); if (!this.isId()) { this.pos = save; return null; } name = this.next().v; }
     while (this.is('.') && this.isId(1) && /^[A-Z]/.test(this.peek(1).v) && (name === 'Collections' || name === 'Generic')) { this.next(); name = this.next().v; }
     if (this.is('<')) {
@@ -275,9 +292,12 @@ class Parser {
     const classes = [];
     const top = [];
     const topMethods = [];
-    while (this.is('using') && !this.is('(', 1)) {
+    while ((this.is('using') && !this.is('(', 1)) || (this.java && (this.is('import') || this.is('package')))) {
       this.next();
-      while (!this.is(';') && this.peek().t !== 'eof') this.next();
+      while (!this.is(';') && this.peek().t !== 'eof') {
+        if (this.peek().line !== this.prev().line && this.prev().v !== 'import' && this.prev().v !== 'package' && this.prev().v !== 'using') break;
+        this.next();
+      }
       this.expect(';');
     }
     const members = () => {
@@ -296,7 +316,7 @@ class Parser {
         if (this.is('class') || this.is('struct')) { classes.push(this.classDecl(mods)); continue; }
         if (this.is('interface') || this.is('enum')) throw new CsError('cs-unsupported', this.peek(), { what: this.peek().v });
         this.pos = save;
-        if (classes.length) throw new CsError('cs-outside-class', this.peek());
+        if (classes.length || this.java) throw new CsError(this.java && (this.is('import') || this.is('package')) ? 'java-import-top' : 'cs-outside-class', this.peek());
         // top-level statements (C# 9+) and local functions
         const fn = this.tryMethodHeader(true);
         if (fn) { topMethods.push(fn); continue; }
@@ -306,6 +326,10 @@ class Parser {
     members();
     if (this.is('}')) throw new CsError('cs-extra-brace', this.peek(), {}, { fix: { line: this.peek().line, col: this.peek().col, endLine: this.peek().line, endCol: this.peek().col + 1, text: '' } });
     return { classes, top, topMethods };
+  }
+
+  skipThrows() {
+    if (this.java && this.accept('throws')) { this.tryType(); while (this.accept(',')) this.tryType(); }
   }
 
   modifiers() {
@@ -318,11 +342,13 @@ class Parser {
     this.next();
     const nameTok = this.ident();
     let base = null;
-    if (this.accept(':')) {
+    if (this.is('<')) throw new CsError('cs-unsupported', this.peek(), { what: 'generic classes <T>' });
+    if (this.accept(':') || (this.java && this.accept('extends'))) {
       const b = this.tryType();
       base = b;
       while (this.accept(',')) this.tryType();
     }
+    if (this.java && this.accept('implements')) { this.tryType(); while (this.accept(',')) this.tryType(); }
     this.expect('{');
     const cls = { name: nameTok.v, tok: nameTok, base, fields: [], props: [], methods: [], ctors: [] };
     while (!this.is('}')) {
@@ -334,6 +360,7 @@ class Parser {
       if (this.isId() && this.peek().v === cls.name && this.is('(', 1)) {
         const tok = this.next();
         const params = this.paramList();
+        this.skipThrows();
         let baseArgs = null;
         if (this.accept(':')) {
           const kw = this.next();
@@ -341,6 +368,9 @@ class Parser {
           baseArgs = this.args();
         }
         const body = this.block();
+        // Java: super(...) as the first line of a constructor calls the parent constructor
+        const first = body.body[0];
+        if (this.java && first && first.k === 'expr' && first.e.k === 'call' && first.e.fn.k === 'base') { baseArgs = first.e.args; body.body.shift(); }
         cls.ctors.push({ name: cls.name, tok, params, body, baseArgs });
         continue;
       }
@@ -349,6 +379,7 @@ class Parser {
       const nameTok2 = this.ident();
       if (this.is('(')) {
         const params = this.paramList();
+        this.skipThrows();
         let body;
         if (this.accept('=>')) { const e = this.expr(); this.expect(';'); body = { k: 'block', body: [type === 'void' ? { k: 'expr', e, line: e.tok.line } : { k: 'return', e, line: e.tok.line }] }; }
         else if (this.accept(';')) body = null; // abstract
@@ -429,8 +460,10 @@ class Parser {
         const type = this.tryType();
         if (!type) throw new CsError('cs-expected', this.peek(), { what: 'a type', got: String(this.peek().v) });
         const nameTok = this.ident();
+        let ptype = type;
+        while (this.java && this.is('[') && this.is(']', 1)) { this.next(); this.next(); ptype += '[]'; } // String args[]
         const def = this.accept('=') ? this.expr() : null;
-        params.push({ type, name: nameTok.v, tok: nameTok, mod, def });
+        params.push({ type: ptype, name: nameTok.v, tok: nameTok, mod, def });
         if (!this.accept(',')) break;
       }
     }
@@ -487,7 +520,7 @@ class Parser {
           this.next();
           // for (int i = 0, i < 5, i++)  ->  commas instead of semicolons
           if (this.is('(')) {
-            let depth = 0, semis = 0, firstComma = null;
+            let depth = 0, semis = 0, firstComma = null, colon = false;
             for (let k = this.pos; k < this.toks.length; k++) {
               const tk = this.toks[k];
               if (tk.t === 'eof') break;
@@ -495,10 +528,21 @@ class Parser {
               if (tk.t === 'op' && tk.v === ')') { depth--; if (depth === 0) break; }
               if (depth === 1 && tk.t === 'op' && tk.v === ';') semis++;
               if (depth === 1 && tk.t === 'op' && tk.v === ',' && !firstComma) firstComma = tk;
+              if (depth === 1 && tk.t === 'op' && tk.v === ':') colon = true;
             }
-            if (semis === 0 && firstComma) throw new CsError('cs-for-semicolons', firstComma, {}, { fix: { line: firstComma.line, col: firstComma.col, endLine: firstComma.line, endCol: firstComma.col + 1, text: ';' } });
+            if (semis === 0 && firstComma && !(this.java && colon)) throw new CsError('cs-for-semicolons', firstComma, {}, { fix: { line: firstComma.line, col: firstComma.col, endLine: firstComma.line, endCol: firstComma.col + 1, text: ';' } });
           }
           this.expect('(');
+          if (this.java) { // Java's for-each:  for (int x : numbers)
+            const sv = this.pos;
+            const type = this.tryType();
+            if (type && this.isId() && this.is(':', 1)) {
+              const nameTok = this.next(); this.next();
+              const coll = this.expr(); this.expect(')');
+              return { k: 'foreach', type, name: nameTok.v, tok: nameTok, coll, body: this.embedded(), line };
+            }
+            this.pos = sv;
+          }
           let init = null;
           if (!this.is(';')) {
             init = this.tryDecl();
@@ -582,6 +626,7 @@ class Parser {
           if (!catches.length && !fin) throw new CsError('cs-expected', this.peek(), { what: 'catch', got: String(this.peek().v) });
           return { k: 'try', body, catches, fin, line, tok: t };
         }
+        case 'final':
         case 'const': {
           this.next();
           const d = this.tryDecl();
@@ -608,7 +653,7 @@ class Parser {
   tryDeclHeader() {
     const s = this.pos;
     const type = this.tryType();
-    if (type && type !== 'void' && this.isId() && (this.is('=', 1) || this.is(';', 1) || this.is(',', 1) || this.is(')', 1) || this.peek(1).t === 'eof' || this.peek(1).line > this.peek().line || this.is('in', 1))) return type;
+    if (type && type !== 'void' && this.isId() && (this.is('=', 1) || this.is(';', 1) || this.is(',', 1) || this.is(')', 1) || this.peek(1).t === 'eof' || this.peek(1).line > this.peek().line || this.is('in', 1) || (this.java && this.is('[', 1) && this.is(']', 2)))) return type;
     this.pos = s;
     return null;
   }
@@ -620,8 +665,10 @@ class Parser {
     const vars = [];
     for (;;) {
       const nameTok = this.ident();
+      let vtype = null;
+      while (this.java && this.is('[') && this.is(']', 1)) { this.next(); this.next(); vtype = (vtype || type) + '[]'; } // int numbers[]
       const init = this.accept('=') ? this.varInit() : null;
-      vars.push({ name: nameTok.v, tok: nameTok, init });
+      vars.push({ name: nameTok.v, tok: nameTok, init, type: vtype });
       if (!this.accept(',')) break;
     }
     return { k: 'decl', type, typeTok, vars, line };
@@ -648,7 +695,7 @@ class Parser {
       const value = this.is('{') && t.v === '=' ? this.varInit() : this.assignment();
       return { k: 'assign', op: t.v, target: left, value, tok: left.tok, opTok: t };
     }
-    if (t.t === 'op' && t.v === '=>') throw new CsError('cs-unsupported', t, { what: 'lambdas (=>)' });
+    if (t.t === 'op' && (t.v === '=>' || t.v === '->')) throw new CsError('cs-unsupported', t, { what: `lambdas (${t.v})` });
     return left;
   }
 
@@ -665,17 +712,17 @@ class Parser {
   }
 
   binary(level) {
-    const LEVELS = [['??'], ['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>=', 'is', 'as'], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
+    const LEVELS = [['??'], ['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>=', 'is', 'as', 'instanceof'], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
     if (level >= LEVELS.length) return this.unary();
     let a = this.binary(level + 1);
     for (;;) {
       const t = this.peek();
       if (!((t.t === 'op' || t.t === 'kw') && LEVELS[level].includes(t.v))) break;
       this.next();
-      if (t.v === 'is' || t.v === 'as') {
+      if (t.v === 'is' || t.v === 'as' || t.v === 'instanceof') {
         const type = this.tryType();
         if (!type) throw new CsError('cs-expected', this.peek(), { what: 'a type', got: String(this.peek().v) });
-        a = { k: t.v, e: a, type, tok: a.tok };
+        a = { k: t.v === 'instanceof' ? 'is' : t.v, e: a, type, tok: a.tok };
         continue;
       }
       const b = level === 0 ? this.binary(level) : this.binary(level + 1); // ?? is right-associative
@@ -746,7 +793,7 @@ class Parser {
         this.next();
         const parts = t.v.map((part) => {
           if (typeof part === 'string') return part;
-          const sub = new Parser(lex(part.src, part.line, part.col));
+          const sub = new Parser(lex(part.src, part.line, part.col, this.dialect), this.dialect);
           if (sub.peek().t === 'eof') throw new CsError('expected-expression', { line: part.line, col: part.col, endLine: part.line, endCol: part.col + 1 });
           const e = sub.expr();
           if (sub.peek().t !== 'eof') throw new CsError('cs-expected', sub.peek(), { what: '}', got: String(sub.peek().v) });
@@ -759,7 +806,7 @@ class Parser {
         if (t.v === 'true' || t.v === 'false') { this.next(); return { k: 'lit', type: 'bool', v: t.v === 'true', tok: t }; }
         if (t.v === 'null') { this.next(); return { k: 'lit', type: 'null', v: null, tok: t }; }
         if (t.v === 'this') { this.next(); return { k: 'this', tok: t }; }
-        if (t.v === 'base') { this.next(); return { k: 'base', tok: t }; }
+        if (t.v === 'base' || t.v === 'super') { this.next(); return { k: 'base', tok: t }; }
         if (t.v === 'new') return this.newExpr();
         if (t.v === 'default') { this.next(); if (this.accept('(')) { const type = this.tryType(); this.expect(')'); return { k: 'default', type, tok: t }; } return { k: 'default', type: null, tok: t }; }
         break;
@@ -788,7 +835,8 @@ class Parser {
     const s = this.pos;
     let type = this.peek().t === 'id' ? this.next().v : null;
     if (!type) throw new CsError('cs-expected', this.peek(), { what: 'a type', got: String(this.peek().v) });
-    if (this.is('<')) { this.pos = s; type = this.tryType(); }
+    if (this.java && this.is('<') && this.is('>', 1)) { this.next(); this.next(); type += '<>'; } // new ArrayList<>()
+    else if (this.is('<')) { this.pos = s; type = this.tryType(); }
     if (this.is('[')) {
       this.next();
       if (this.accept(']')) {

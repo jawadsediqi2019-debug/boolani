@@ -215,9 +215,9 @@ export const TALK = {
     fa: ['اشکالی ندارد! هر وقت لازم داشتی من اینجام. 🐼'],
   },
   languages: {
-    en: ['My favorite? Hmm… all five! 😄 For a first language, Python is the easiest. C teaches you how computers really work. C# and JavaScript are great for building apps and websites.'],
-    tr: ['En sevdiğim mi? Hmm… beşi de! 😄 İlk dil için en kolayı Python. C bilgisayarların gerçekte nasıl çalıştığını öğretir. C# ve JavaScript uygulama ve web sitesi yapmak için harika.'],
-    fa: ['زبان مورد علاقه‌ام؟ هوم… هر پنج‌تا! 😄 برای زبان اول، پایتون از همه راحت‌تر است. C یاد می‌دهد کامپیوتر واقعاً چطور کار می‌کند. C# و جاوااسکریپت برای ساختن برنامه و وب‌سایت عالی‌اند.'],
+    en: ['My favorite? Hmm… all six! 😄 For a first language, Python is the easiest. C teaches you how computers really work. C#, Java and JavaScript are great for building apps and websites.'],
+    tr: ['En sevdiğim mi? Hmm… altısı da! 😄 İlk dil için en kolayı Python. C bilgisayarların gerçekte nasıl çalıştığını öğretir. C#, Java ve JavaScript uygulama ve web sitesi yapmak için harika.'],
+    fa: ['زبان مورد علاقه‌ام؟ هوم… هر شش‌تا! 😄 برای زبان اول، پایتون از همه راحت‌تر است. C یاد می‌دهد کامپیوتر واقعاً چطور کار می‌کند. C#، Java و جاوااسکریپت برای ساختن برنامه و وب‌سایت عالی‌اند.'],
   },
   function: {
     en: ['A function (or method) is a named block of code you can use again and again. You give it values, it does a job, and it can give back a result.'],

@@ -133,9 +133,9 @@ self.onmessage = async (e) => {
   const readLine = () => { flush(); return rawRead(); };
   try {
     if (lang === 'js') runJs(code, readLine);
-    else if (lang === 'csharp') {
+    else if (lang === 'csharp' || lang === 'java') {
       let r;
-      try { r = runCSharp(code, { out: (text) => out(text), readLine }); } catch (e) { if (e instanceof Flood) return; throw e; }
+      try { r = runCSharp(code, { out: (text) => out(text), readLine }, lang); } catch (e) { if (e instanceof Flood) return; throw e; }
       flush();
       if (r.problems) post({ type: 'cs-result', problems: r.problems });
       else post({ type: 'exit', code: 0 });

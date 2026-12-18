@@ -59,6 +59,7 @@ const SNIPPETS = {
     python: 'number = int(input("Number: "))',
     js: 'let number = Number(prompt("Number:"));',
     csharp: 'int number = int.Parse(Console.ReadLine());',
+    java: 'Scanner scanner = new Scanner(System.in); // import java.util.Scanner; at the top\nint number = scanner.nextInt();',
   },
   print: {
     c: 'printf("Hello %d\\n", number);',
@@ -66,6 +67,7 @@ const SNIPPETS = {
     python: 'print("Hello", number)',
     js: 'console.log("Hello " + number);',
     csharp: 'Console.WriteLine("Hello " + number);',
+    java: 'System.out.println("Hello " + number);',
   },
   if: {
     c: 'if (age >= 18) {\n    printf("adult\\n");\n} else {\n    printf("young\\n");\n}',
@@ -73,6 +75,7 @@ const SNIPPETS = {
     python: 'if age >= 18:\n    print("adult")\nelse:\n    print("young")',
     js: 'if (age >= 18) {\n  console.log("adult");\n} else {\n  console.log("young");\n}',
     csharp: 'if (age >= 18)\n{\n    Console.WriteLine("adult");\n}\nelse\n{\n    Console.WriteLine("young");\n}',
+    java: 'if (age >= 18) {\n    System.out.println("adult");\n} else {\n    System.out.println("young");\n}',
   },
   variable: {
     c: "int age = 20;\nfloat price = 9.5;\nchar letter = 'A';",
@@ -80,6 +83,7 @@ const SNIPPETS = {
     python: 'age = 20\nprice = 9.5\nname = "Javad"',
     js: 'let age = 20;\nconst name = "Javad";',
     csharp: 'int age = 20;\ndouble price = 9.5;\nstring name = "Javad";\nbool ready = true;',
+    java: 'int age = 20;\ndouble price = 9.5;\nString name = "Javad";\nboolean ready = true;',
   },
   array: {
     c: 'int numbers[5] = {1, 2, 3, 4, 5};\nprintf("%d", numbers[0]); // first one',
@@ -87,6 +91,7 @@ const SNIPPETS = {
     python: 'numbers = [1, 2, 3, 4, 5]\nprint(numbers[0])  # first one',
     js: 'let numbers = [1, 2, 3, 4, 5];\nconsole.log(numbers[0]); // first one',
     csharp: 'int[] numbers = { 1, 2, 3, 4, 5 };\nConsole.WriteLine(numbers[0]); // first one',
+    java: 'int[] numbers = { 1, 2, 3, 4, 5 };\nSystem.out.println(numbers[0]); // first one',
   },
   loop: {
     c: 'for (int i = 0; i < 5; i++) {\n    printf("%d\\n", i);\n}',
@@ -94,6 +99,7 @@ const SNIPPETS = {
     python: 'for i in range(5):\n    print(i)',
     js: 'for (let i = 0; i < 5; i++) {\n  console.log(i);\n}',
     csharp: 'for (int i = 0; i < 5; i++)\n{\n    Console.WriteLine(i);\n}',
+    java: 'for (int i = 0; i < 5; i++) {\n    System.out.println(i);\n}',
   },
 };
 
@@ -139,7 +145,7 @@ const ANSWERS = {
     fa: 'C# اینجا کار می‌کند! با موتور C#ِ خودِ پیرکی اجرا می‌شود که برای برنامه‌های مبتدی ساخته شده: Console، متغیرها، if، حلقه‌ها، آرایه، List، Dictionary، متدها و کلاس‌های ساده.',
   },
   semicolon: {
-    en: 'In C, C++ and C# almost every line ends with ; — it means "this instruction is done". Lines like if (...) { or for (...) { do NOT get one. Python does not use ; at all.',
+    en: 'In C, C++, C# and Java almost every line ends with ; — it means "this instruction is done". Lines like if (...) { or for (...) { do NOT get one. Python does not use ; at all.',
     tr: 'C, C++ ve C#\'ta neredeyse her satır ; ile biter — "bu komut bitti" demektir. if (...) { veya for (...) { gibi satırlara konmaz. Python ise ; kullanmaz.',
     fa: 'در C، C++ و C# تقریباً هر خط با ; تمام می‌شود — یعنی «این دستور تمام شد». خط‌هایی مثل if (...) { یا for (...) { نقطه‌ویرگول نمی‌گیرند. پایتون اصلاً ; ندارد.',
   },
@@ -198,15 +204,15 @@ const CHIPS = [
   { intent: 'ui-lang', en: 'Change language', tr: 'Dili değiştir', fa: 'تغییر زبان' },
 ];
 
-const LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', csharp: 'C#' };
+const LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', csharp: 'C#', java: 'Java' };
 
 // A short tour of what the student's code does.
 function codeTour(code, codeLang, ui) {
   const lines = code.split('\n');
   const find = (re) => lines.map((l, i) => (re.test(l.replace(/\/\/.*|#(?!include).*$/, '')) ? i + 1 : 0)).filter(Boolean);
   const pats = {
-    input: { csharp: /\bConsole\.Read(Line|Key)?\s*\(/, c: /\bscanf\s*\(|\bgets\s*\(|\bfgets\s*\(/, cpp: /\bcin\s*>>|\bgetline\s*\(|\bscanf\s*\(/, python: /\binput\s*\(/, js: /\bprompt\s*\(/ },
-    output: { csharp: /\bConsole\.Write(Line)?\s*\(/, c: /\bprintf\s*\(|\bputs\s*\(/, cpp: /\bcout\s*<<|\bprintf\s*\(/, python: /\bprint\s*\(/, js: /\bconsole\.log\s*\(/ },
+    input: { java: /\.(nextInt|nextLine|nextDouble|next|nextLong|nextBoolean)\s*\(/, csharp: /\bConsole\.Read(Line|Key)?\s*\(/, c: /\bscanf\s*\(|\bgets\s*\(|\bfgets\s*\(/, cpp: /\bcin\s*>>|\bgetline\s*\(|\bscanf\s*\(/, python: /\binput\s*\(/, js: /\bprompt\s*\(/ },
+    output: { java: /\bSystem\.out\.(println|print|printf)\s*\(/, csharp: /\bConsole\.Write(Line)?\s*\(/, c: /\bprintf\s*\(|\bputs\s*\(/, cpp: /\bcout\s*<<|\bprintf\s*\(/, python: /\bprint\s*\(/, js: /\bconsole\.log\s*\(/ },
     loop: /\b(for|while)\b/,
     cond: /\bif\b/,
   };

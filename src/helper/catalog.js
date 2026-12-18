@@ -1,4 +1,5 @@
 import { CS_CATALOG, CS_TIPS } from './catalog-cs.js';
+import { JAVA_CATALOG, JAVA_TIPS, javaize } from './catalog-java.js';
 
 // Piraki's explanation library.
 // Every mistake Piraki understands has a short title, a "why", and a "how to fix",
@@ -975,11 +976,14 @@ export const CATALOG = {
 
 Object.assign(CATALOG, CS_CATALOG);
 
-export const LANG_NAMES = { c: 'C', cpp: 'C++', csharp: 'C#', python: 'Python', js: 'JavaScript' };
+export const LANG_NAMES = { c: 'C', cpp: 'C++', csharp: 'C#', python: 'Python', js: 'JavaScript', java: 'Java' };
 
 export function explain(problem, uiLang) {
-  const entry = CATALOG[problem.id] || CATALOG.unknown;
-  const t = entry[uiLang] || entry.en;
+  const isJava = problem.lang === 'java';
+  const entry = (isJava && JAVA_CATALOG[problem.id]) || CATALOG[problem.id] || CATALOG.unknown;
+  const t0 = entry[uiLang] || entry.en;
+  // Java reuses the C# texts with Java words.
+  const t = isJava && !JAVA_CATALOG[problem.id] ? { title: javaize(t0.title), why: javaize(t0.why), fix: javaize(t0.fix) } : t0;
   const params = { lang: LANG_NAMES[problem.lang] || '', raw: problem.raw || '', hint: '', ...problem.params };
   if (problem.id === 'py-name-error' && params.suggestion) {
     params.hint =
@@ -988,6 +992,7 @@ export function explain(problem, uiLang) {
   // Code pieces are wrapped in "isolate" marks so they stay left-to-right inside Persian text.
   const iso = (v) => (v === '' || v == null ? '' : '\u2066' + v + '\u2069');
   if (problem.id === 'cs-convert') params.tip = (CS_TIPS[params.hint || ''] || CS_TIPS[''])[uiLang] || CS_TIPS[''].en;
+  if (problem.id === 'cs-convert' && isJava) params.tip = JAVA_TIPS[params.hint || ''] ? JAVA_TIPS[params.hint][uiLang] || JAVA_TIPS[params.hint].en : javaize(params.tip);
   const fill = (s) => s.replace(/\{(\w+)\}/g, (_, k) => (k === 'hint' || k === 'lang' || k === 'raw' || k === 'tip' || k === 'msg' ? (params[k] ?? '') : iso(params[k])));
   return { title: fill(t.title), why: fill(t.why), fix: fill(t.fix) };
 }

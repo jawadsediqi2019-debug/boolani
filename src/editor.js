@@ -11,10 +11,11 @@ import { tags as t } from '@lezer/highlight';
 import { cpp } from '@codemirror/lang-cpp';
 import { python } from '@codemirror/lang-python';
 import { javascript } from '@codemirror/lang-javascript';
+import { java } from '@codemirror/lang-java';
 import { csharp } from '@codemirror/legacy-modes/mode/clike';
 
 const languageFor = (id) => ({
-  c: cpp(), cpp: cpp(), python: python(), js: javascript(), csharp: StreamLanguage.define(csharp),
+  c: cpp(), cpp: cpp(), python: python(), js: javascript(), csharp: StreamLanguage.define(csharp), java: java(),
 }[id]);
 
 const highlight = HighlightStyle.define([
