@@ -45,6 +45,9 @@
   /* ---------- the editor screen ---------- */
   .ide-bar { padding: max(8px, env(safe-area-inset-top)) 10px 8px; gap: 8px; }
   .ide-bar .logo-text, .ide-bar .ui-switch, .ide-bar .status-chip { display: none; }
+  .ide-status { display: none; }
+  #ide .workspace { padding: 8px 8px 0; }
+  #ide .file-tab { padding: 0 12px; }
   .lang-current { padding: 4px 10px 4px 4px; font-size: 14px; }
   .run-btn { padding: 9px 16px; font-size: 14px; }
   .pr-back { padding: 6px 9px; font-size: 12.5px; }

@@ -1,0 +1,113 @@
+/* ================= The coding screen: a calm, professional editor (inspired by VS Code) =================
+   Only the editor screen (#ide) and Piraki's helper change here. Learn and the home page keep their style. */
+#ide {
+  --ide-bg: #0a0c13;
+  --ide-panel: #0f121b;
+  --ide-head: #0c0f17;
+  --ide-border: #1c2130;
+  --ide-hover: #191e2b;
+  --ide-text: #c9cfe2;
+  --ide-dim: #7d859f;
+  --ide-accent: #58c4ff;
+  background: var(--ide-bg);
+}
+body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: none; }
+
+/* top bar */
+#ide .ide-bar { background: var(--ide-head); border-bottom: 1px solid var(--ide-border); backdrop-filter: none; padding-top: 8px; padding-bottom: 8px; }
+#ide .logo-mark { box-shadow: 0 0 0 1.5px rgba(124, 92, 255, .7); }
+#ide .lang-current { border-radius: 8px; border-color: var(--ide-border); background: #141824; padding-top: 4px; padding-bottom: 4px; }
+#ide .mini-badge { width: 24px; height: 24px; border-radius: 6px; }
+#ide .pr-back { border-radius: 8px; }
+#ide .ui-switch { border-radius: 8px; background: #121622; border-color: var(--ide-border); }
+#ide .ui-switch button { border-radius: 6px; }
+#ide .status-chip { display: none; }
+#ide .run-btn { border-radius: 8px; padding: 8px 18px; font: 600 14px var(--ui-font); letter-spacing: 0;
+  background: linear-gradient(180deg, #3b8cff, #2563eb); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 14px -6px rgba(59, 130, 246, .8); }
+#ide .run-btn:hover { transform: none; filter: brightness(1.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 6px 18px -6px rgba(59, 130, 246, .9); }
+#ide .run-btn.stop { background: linear-gradient(180deg, #f05252, #c81e1e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+#ide .progress span { background: var(--ide-accent); box-shadow: none; }
+
+/* panels */
+#ide .workspace { gap: 8px; padding: 8px; }
+#ide .glass { background: var(--ide-panel); border: 1px solid var(--ide-border); border-radius: 10px; backdrop-filter: none; box-shadow: 0 1px 0 rgba(255, 255, 255, .02); }
+#ide .card-head { min-height: 38px; padding: 0 8px 0 0; gap: 4px; background: var(--ide-head); border-bottom: 1px solid var(--ide-border); }
+
+/* the file tab (like an editor tab) */
+#ide .file-tab { align-self: stretch; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 0; background: var(--ide-panel);
+  border-right: 1px solid var(--ide-border); box-shadow: inset 0 2px 0 var(--ide-accent); font: 500 12.5px var(--code-font); color: #e6e9f5; margin-bottom: -1px; }
+#ide .file-dot { width: 7px; height: 7px; }
+
+/* toolbar buttons: flat, quiet, clear on hover */
+#ide .tool-btn { border: 1px solid transparent; background: transparent; color: var(--ide-dim); border-radius: 6px; padding: 4px 8px; font-weight: 500; }
+#ide .tool-btn:hover:not(:disabled) { background: var(--ide-hover); border-color: transparent; color: #fff; }
+#ide .tool-btn .ico { font-size: 13.5px; filter: grayscale(.35); }
+#ide .tool-sep { height: 16px; background: var(--ide-border); margin: 0 2px; }
+#ide .ghost-btn { color: var(--ide-dim); border-radius: 6px; font-size: 12px; }
+#ide .ghost-btn:hover { background: var(--ide-hover); border-color: transparent; color: #fff; }
+#ide .ex-menu { background: #141824; border-color: #2a3040; border-radius: 8px; }
+#ide .ex-menu button { border-radius: 6px; }
+#ide .ex-menu button:hover { background: #1f4a7a55; }
+
+/* the terminal (like the editor's bottom panel) */
+#ide .term-card .card-head { padding: 0 8px 0 14px; }
+#ide .term-dots { display: none; }
+#ide .term-title { align-self: stretch; font: 600 11px var(--ui-font); letter-spacing: .09em; text-transform: uppercase; color: #e6e9f5; box-shadow: inset 0 -1px 0 var(--ide-accent); padding: 0 2px; }
+#ide .term-screen { background: transparent; font-size: 13.5px; color: #d4d9ea; padding-left: 14px; }
+#ide .term-echo { color: var(--ide-accent); text-shadow: none; }
+#ide .term-input { color: var(--ide-accent); text-shadow: none; border-bottom: 1px dashed rgba(88, 196, 255, .45); caret-color: var(--ide-accent); }
+#ide .term-sys { font-size: 12.5px; }
+#ide .term-sys.ok { color: #3fd68f; }
+#ide .see-btn, #ide .inline-see { border-radius: 6px; }
+
+/* mistakes in the code: clear, without heavy glow */
+#ide .cm-boo-box.err { box-shadow: 0 0 0 1.3px #f14c6b; background: rgba(241, 76, 107, .12); }
+#ide .cm-boo-box.warn { box-shadow: 0 0 0 1.2px #e2b340; background: rgba(226, 179, 64, .1); }
+#ide .cm-boo-why { border-radius: 6px; }
+#ide .cm-pk-guide { border-radius: 10px; background: #101a24; border-color: rgba(88, 196, 255, .35); }
+#ide .cm-pk-mini { border-color: rgba(88, 196, 255, .4); background: rgba(88, 196, 255, .07); color: #cfe9ff; }
+
+/* status bar */
+.ide-status { display: flex; align-items: center; height: 24px; flex: none; background: var(--ide-head, #0c0f17); border-top: 1px solid var(--ide-border, #1c2130); font: 500 11.5px var(--ui-font); color: #8d95b3; }
+.ide-status .sb-item { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px; white-space: nowrap; }
+.ide-status .sb-lang { color: #e6e9f5; background: #151a28; border-right: 1px solid var(--ide-border, #1c2130); }
+.ide-status .sb-lang i { width: 7px; height: 7px; border-radius: 50%; }
+.ide-status .sb-state i { width: 7px; height: 7px; border-radius: 50%; background: #7d859f; }
+.ide-status .sb-state.ok i { background: #3fd68f; }
+.ide-status .sb-state.err { color: #ff9fb2; } .ide-status .sb-state.err i { background: #f14c6b; }
+.ide-status .sb-state.warn { color: #f3d27a; } .ide-status .sb-state.warn i { background: #e2b340; }
+.ide-status .sb-state.load i, .ide-status .sb-state.wait i { background: var(--ide-accent, #58c4ff); animation: blink 1s infinite; }
+.ide-status .sb-spacer { flex: 1; }
+.ide-status .sb-pk { border: 0; background: transparent; color: #9fdcff; font: inherit; cursor: pointer; }
+.ide-status .sb-pk:hover { background: #191e2b; }
+.ide-status .pk-ico { width: 15px; height: 15px; }
+
+/* ================= Piraki: always inside his glowing frame, like an AI agent ================= */
+.boo-fab { width: 62px; height: 62px; padding: 0; border-radius: 16px; background: transparent;
+  box-shadow: 0 0 22px rgba(56, 189, 248, .45), 0 10px 26px -8px rgba(0, 0, 0, .8); }
+.boo-fab.active { box-shadow: 0 0 0 2px rgba(124, 240, 255, .9), 0 0 30px rgba(56, 189, 248, .7); }
+.boo-fab.alert { box-shadow: 0 0 0 2px #f14c6b, 0 0 26px rgba(241, 76, 107, .6); }
+.boo-fab:hover { transform: translateY(-3px); }
+.hero-bear .bear, .hub-bear .bear { filter: drop-shadow(0 0 18px rgba(56, 189, 248, .55)); }
+.boo-avatar, .msg-av { background: transparent; padding: 0; border-radius: 10px; box-shadow: 0 0 14px rgba(56, 189, 248, .45); }
+.boo-avatar { width: 40px; height: 40px; border-radius: 12px; }
+.pk-float { border-radius: 18px !important; padding: 0 !important; background: transparent !important; box-shadow: 0 0 22px rgba(56, 189, 248, .55) !important; }
+.cm-pk-guide .pk-face, .cm-pk-mini .pk-face { border-radius: 9px; background: var(--pk) center/100% no-repeat; box-shadow: 0 0 12px rgba(56, 189, 248, .55); }
+.cm-pk-mini .pk-face { border-radius: 7px; }
+
+/* Piraki's chat window */
+.boo-panel { background: rgba(9, 12, 22, .96); border: 1px solid rgba(88, 196, 255, .35); border-radius: 16px;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .9), 0 0 40px -8px rgba(56, 189, 248, .35); }
+.boo-head { background: linear-gradient(120deg, rgba(56, 189, 248, .12), rgba(124, 92, 255, .08)); }
+.boo-sub::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #3fd68f; box-shadow: 0 0 8px #3fd68f; vertical-align: 1px; }
+.msg.user { background: #2563eb; border-radius: 14px 14px 4px 14px; }
+.msg-body { background: #121726; border-color: #1f2638; border-radius: 4px 14px 14px 14px; }
+.boo-chips button { border-radius: 8px !important; }
+.msg.thinking .msg-body { display: inline-flex; flex: none; gap: 5px; align-items: center; padding: 12px 14px; }
+.msg.thinking .msg-body i { width: 7px; height: 7px; border-radius: 50%; background: #7cc8ff; animation: think 1.2s ease-in-out infinite; }
+.msg.thinking .msg-body i:nth-child(2) { animation-delay: .18s; }
+.msg.thinking .msg-body i:nth-child(3) { animation-delay: .36s; }
+@keyframes think { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+.boo-form.busy .boo-send { opacity: .4; }
+.msg-body p.lead { color: #e6ecff; font-weight: 600; }
+.msg-body p.follow { margin: 8px 0 0; color: #9fb4d9; font-size: 13px; }

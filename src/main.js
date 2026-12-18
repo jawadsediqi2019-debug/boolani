@@ -8,6 +8,7 @@ import '@fontsource/jetbrains-mono/600.css';
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/700.css';
 import './styles.css';
+import './ide-pro.css';
 
 import { UI, t, num } from './i18n.js';
 import { LANGUAGES, TEMPLATES } from './templates.js';
@@ -140,6 +141,15 @@ app.innerHTML = `
         <div class="term-host" dir="ltr"></div>
       </div>
     </main>
+    <footer class="ide-status" dir="ltr">
+      <span class="sb-item sb-lang"><i></i><span></span></span>
+      <span class="sb-item sb-state"><i></i><span></span></span>
+      <span class="sb-spacer"></span>
+      <span class="sb-item sb-pos">Ln 1, Col 1</span>
+      <span class="sb-item">Spaces: 4</span>
+      <span class="sb-item">UTF-8</span>
+      <button class="sb-item sb-pk">${ICON}<span>Piraki</span></button>
+    </footer>
     <div class="boo-root"></div>
   </section>
   <section id="learn" class="screen" hidden></section>
@@ -228,6 +238,7 @@ const editor = createEditor($('.editor-host'), {
   onChange: () => { renderUndo(); checkSoon(); saveDraftSoon(); },
   onWhy: (index) => boo.showProblem(index),
   onRun: () => run(),
+  onCursor: (ln, col) => { const el = $('.sb-pos'); if (el) el.textContent = `Ln ${ln}, Col ${col}`; },
 });
 
 const clock = { start: 0, waited: 0, waitFrom: 0 };
@@ -314,6 +325,8 @@ function renderStatus() {
   else if (warns) { cls = 'warn'; text = t(ui, warns === 1 ? 'warnings1' : 'warningsN', { n: warns }); }
   chip.className = 'status-chip ' + cls;
   $('.status-text', chip).textContent = text;
+  $('.sb-state').className = 'sb-item sb-state ' + cls;
+  $('.sb-state span').textContent = text;
   const bar = $('.progress');
   const loading = eng && !eng.ready;
   bar.classList.toggle('on', !!loading);
@@ -415,6 +428,7 @@ function celebrate() {
 }
 
 $('.run-btn').onclick = () => run();
+$('.sb-pk').onclick = () => (boo.isOpen ? boo.close() : boo.open());
 $('.undo-btn').onclick = () => editor.undo();
 $('.redo-btn').onclick = () => editor.redo();
 function renderUndo() {
@@ -593,6 +607,8 @@ function renderLangPicker() {
       <span class="mini-badge${x.badge.length > 3 ? ' long' : ''}" dir="ltr">${x.badge}</span><span dir="ltr">${x.name}</span>${x.ready ? '' : `<em>${t(state.ui, 'comingSoon')}</em>`}
     </button>`).join('');
   $('.file-name').textContent = l.ext;
+  $('.sb-lang span').textContent = l.name;
+  $('.sb-lang i').style.background = l.color;
   $('.file-dot').style.background = l.color;
 }
 // The language is chosen on the home page; here it is only a label.

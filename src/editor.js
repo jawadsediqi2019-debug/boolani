@@ -19,32 +19,35 @@ const languageFor = (id) => ({
   c: cpp(), cpp: cpp(), python: python(), js: javascript(), csharp: StreamLanguage.define(csharp), java: java(),
 }[id]);
 
+// Colors: a calm, professional dark theme (in the spirit of VS Code, tuned for Boolani).
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword], color: '#c792ff' },
-  { tag: [t.typeName, t.standard(t.typeName)], color: '#5ce1ff' },
-  { tag: [t.string, t.special(t.string), t.character], color: '#7dffb3' },
-  { tag: [t.number, t.bool, t.null], color: '#ffb86b' },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: '#6b7398', fontStyle: 'italic' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#82aaff' },
-  { tag: [t.processingInstruction, t.meta], color: '#ff7eb6' },
-  { tag: [t.operator, t.punctuation, t.bracket], color: '#a9b1d6' },
-  { tag: [t.variableName, t.propertyName], color: '#e6e9ff' },
-  { tag: t.definition(t.variableName), color: '#ffffff' },
+  { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword], color: '#c792ea' },
+  { tag: [t.typeName, t.standard(t.typeName), t.className], color: '#4ec9b0' },
+  { tag: [t.string, t.special(t.string), t.character], color: '#ce9178' },
+  { tag: [t.number, t.bool, t.null], color: '#b5cea8' },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: '#6a7394', fontStyle: 'italic' },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#dcdcaa' },
+  { tag: [t.processingInstruction, t.meta], color: '#c586c0' },
+  { tag: [t.operator], color: '#d4d4d4' },
+  { tag: [t.punctuation, t.bracket], color: '#a9b1c7' },
+  { tag: [t.variableName, t.propertyName], color: '#9cdcfe' },
+  { tag: t.definition(t.variableName), color: '#9cdcfe' },
 ]);
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: 'var(--code-size, 15px)', backgroundColor: 'transparent', color: '#e6e9ff' },
-  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, monospace', lineHeight: '1.7' },
-  '.cm-content': { padding: '14px 0', caretColor: '#5ce1ff' },
-  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: '#4b5275' },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#9aa3d9' },
-  '.cm-activeLine': { backgroundColor: 'rgba(124,92,255,0.07)' },
-  '&.cm-focused .cm-cursor': { borderLeftColor: '#5ce1ff', borderLeftWidth: '2px' },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(92,225,255,0.22) !important' },
-  '.cm-tooltip.cm-tooltip-autocomplete': { background: '#141733', border: '1px solid rgba(124,92,255,.5)', borderRadius: '10px', overflow: 'hidden' },
+  '&': { height: '100%', fontSize: 'var(--code-size, 15px)', backgroundColor: 'transparent', color: '#d4d7e3' },
+  '.cm-scroller': { fontFamily: '"JetBrains Mono", ui-monospace, monospace', lineHeight: '1.6' },
+  '.cm-content': { padding: '10px 0 40px', caretColor: '#58c4ff' },
+  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: '#4a5068', paddingLeft: '6px' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 14px 0 8px', minWidth: '30px' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: '#c6cbe0' },
+  '.cm-activeLine': { backgroundColor: 'rgba(255,255,255,0.035)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.03), inset 0 -1px 0 rgba(255,255,255,0.03)' },
+  '&.cm-focused .cm-cursor': { borderLeftColor: '#58c4ff', borderLeftWidth: '2px' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(56,139,253,0.3) !important' },
+  '.cm-tooltip.cm-tooltip-autocomplete': { background: '#161a24', border: '1px solid #2a3040', borderRadius: '6px', overflow: 'hidden', boxShadow: '0 12px 30px -10px rgba(0,0,0,.8)' },
   '.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px', fontFamily: '"JetBrains Mono", monospace' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: 'rgba(92,225,255,.22)', color: '#fff' },
-  '.cm-matchingBracket': { backgroundColor: 'rgba(92,225,255,0.18)', outline: '1px solid rgba(92,225,255,0.4)' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: '#1f4a7a', color: '#fff' },
+  '.cm-matchingBracket': { backgroundColor: 'rgba(255,255,255,0.08)', outline: '1px solid rgba(200,210,230,0.35)' },
 }, { dark: true });
 
 // ---------------- Boo's boxes ----------------
@@ -193,7 +196,7 @@ function wordSource(ctx) {
   return { from: word.from, options: list, validFor: /^[\w.]*$/ };
 }
 
-export function createEditor(parent, { onChange, onWhy, onRun }) {
+export function createEditor(parent, { onChange, onWhy, onRun, onCursor = () => {} }) {
   whyHandler = onWhy;
   const langComp = new Compartment();
   const phComp = new Compartment();
@@ -211,7 +214,14 @@ export function createEditor(parent, { onChange, onWhy, onRun }) {
           ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab,
         ]),
         syntaxHighlighting(highlight), theme, langComp.of(currentLang), phComp.of(currentPh), problemField, guideField,
-        EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); }),
+        EditorView.updateListener.of((u) => {
+          if (u.docChanged) onChange(u.state.doc.toString());
+          if (u.docChanged || u.selectionSet) {
+            const head = u.state.selection.main.head;
+            const line = u.state.doc.lineAt(head);
+            onCursor(line.number, head - line.from + 1);
+          }
+        }),
         EditorView.editorAttributes.of({ dir: 'ltr' }),
         EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', dir: 'ltr' }),
   ];

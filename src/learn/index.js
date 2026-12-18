@@ -17,7 +17,7 @@ const S = {
   learn: 'Learn',
   hubTitle: 'What do you want to learn?',
   hubSub: 'Short animated lessons. Piraki explains every step, then you test yourself with endless questions.',
-  hubBubble: 'Exam coming? Start with flowcharts!',
+  hubBubble: 'Exam coming? Start with the cheat codes!',
   flow: 'Flowcharts',
   flowDesc: 'From zero to exam-ready: shapes, the 3 flowchart types, decisions, loops, real exam questions and the mistakes examiners look for.',
   pseudo: 'Pseudocode',
@@ -271,6 +271,13 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
           <p>${t('hubSub')}</p>
         </div>
         <div class="hub-cards">
+          <a class="hub-card hw" href="#/learn/hardware">
+            ${CHIP_ICO}
+            <div class="hub-meta"><b>${t('hw')}</b><span>${t('hwDesc')}</span>
+              <small>${HW_LESSONS.length} ${t('lessons')} · ~${mins(HW_LESSONS)} ${t('min')}</small>
+              <div class="bar"><i style="width:${progressOf(HW_LESSONS).pct}%"></i></div></div>
+            <span class="card-go">→</span>
+          </a>
           <a class="hub-card flow" href="#/learn/flowchart">
             ${FLOW_ICO}
             <div class="hub-meta"><b>${t('flow')}</b><span>${t('flowDesc')}</span>
@@ -283,13 +290,6 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
             <div class="hub-meta"><b>${t('pseudo')}</b><span>${t('pseudoDesc')}</span>
               <small>${PSEUDO_LESSONS.length} ${t('lessons')} · ~${mins(PSEUDO_LESSONS)} ${t('min')}</small>
               <div class="bar"><i style="width:${pp.pct}%"></i></div></div>
-            <span class="card-go">→</span>
-          </a>
-          <a class="hub-card hw" href="#/learn/hardware">
-            ${CHIP_ICO}
-            <div class="hub-meta"><b>${t('hw')}</b><span>${t('hwDesc')}</span>
-              <small>${HW_LESSONS.length} ${t('lessons')} · ~${mins(HW_LESSONS)} ${t('min')}</small>
-              <div class="bar"><i style="width:${progressOf(HW_LESSONS).pct}%"></i></div></div>
             <span class="card-go">→</span>
           </a>
         </div>
