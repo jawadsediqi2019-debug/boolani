@@ -1,7 +1,7 @@
 // Code Practice — one lesson program, six languages.
 // A lesson's program is written once as small "blocks" (read, say, if, for …). This file turns the
 // blocks into real C, C++, C#, Java, Python and JavaScript, either as the full answer for a step or
-// as the starter code (earlier steps done, a "👉 Step N" marker where the student writes next).
+// as the starter code (earlier steps done, a "✏️ Step N" marker where the student writes next).
 
 // ---------------- the blocks (used by lessons.js) ----------------
 export const read = (type, name, prompt = '') => ({ k: 'read', type, name, prompt });
@@ -118,7 +118,7 @@ class Gen {
   comment(text) { return (this.py ? '# ' : '// ') + text; }
   todo(mode, text) {
     this.todos = (this.todos || 0) + 1;
-    return this.comment(`👉 Step ${mode.k}: ${this.todos === 1 ? text || mode.todo : 'and here'}`);
+    return this.comment(this.todos === 1 ? `✏️ Step ${mode.k}: write your code here` : `✏️ Step ${mode.k}: and here`);
   }
 
   // Text for one print statement.

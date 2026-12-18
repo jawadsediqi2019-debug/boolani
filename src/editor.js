@@ -127,6 +127,55 @@ const problemField = StateField.define({
   provide: (f) => EditorView.decorations.from(f),
 });
 
+// ---------------- Code Practice: Piraki waits in the code where the student should write ----------------
+const setGuideEffect = StateEffect.define();
+export const MARK_RX = /^\s*(?:\/\/|#)\s*✏️\s*Step\s+(\d+)/;
+class GuideWidget extends WidgetType {
+  constructor(g) { super(); this.g = g; }
+  eq(o) { return o.g === this.g; }
+  toDOM() {
+    const g = this.g;
+    const box = document.createElement('div');
+    box.className = 'cm-pk-guide';
+    box.innerHTML = `<span class="pk-face"></span><div class="pk-body">
+      <div class="pk-say"><b>Step ${g.step}</b><span></span></div>
+      ${g.piece ? `<div class="pk-piece-h">${g.pieceTitle}</div><pre class="pk-piece"></pre>` : ''}
+      <div class="pk-btns">${g.canPiece ? `<button class="pk-b" data-pk="piece">🧩 ${g.pieceLabel}</button>` : ''}<button class="pk-b go" data-pk="check">✓ Check</button></div></div>`;
+    box.querySelector('.pk-say span').innerHTML = g.say;
+    if (g.piece) box.querySelector('.pk-piece').textContent = g.piece;
+    box.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pk]');
+      if (b && g.on) g.on(b.dataset.pk);
+    });
+    return box;
+  }
+  ignoreEvent() { return true; }
+}
+function guideDecos(state, g) {
+  if (!g) return Decoration.none;
+  const doc = state.doc;
+  for (let i = 1; i <= doc.lines; i++) {
+    const l = doc.line(i);
+    const m = MARK_RX.exec(l.text);
+    if (m && Number(m[1]) === g.step) {
+      return Decoration.set([Decoration.widget({ widget: new GuideWidget(g), block: true, side: -1 }).range(l.from),
+        Decoration.line({ class: 'cm-pk-line' }).range(l.from)]);
+    }
+  }
+  return Decoration.none;
+}
+const guideField = StateField.define({
+  create: () => ({ g: null, deco: Decoration.none }),
+  update(v, tr) {
+    let g = v.g;
+    for (const e of tr.effects) if (e.is(setGuideEffect)) g = e.value;
+    if (g !== v.g || tr.docChanged) return { g, deco: guideDecos(tr.state, g) };
+    return v;
+  },
+  provide: (f) => EditorView.decorations.from(f, (v) => v.deco),
+});
+
 // Word suggestions: the language's common words + every word already in the code.
 let langId = null;
 function wordSource(ctx) {
@@ -153,19 +202,20 @@ export function createEditor(parent, { onChange, onWhy, onRun }) {
           { key: 'Mod-Enter', run: () => { onRun(); return true; } },
           ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab,
         ]),
-        syntaxHighlighting(highlight), theme, langComp.of(currentLang), phComp.of(currentPh), problemField,
+        syntaxHighlighting(highlight), theme, langComp.of(currentLang), phComp.of(currentPh), problemField, guideField,
         EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); }),
         EditorView.editorAttributes.of({ dir: 'ltr' }),
         EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', dir: 'ltr' }),
   ];
   const view = new EditorView({ parent, state: EditorState.create({ doc: '', extensions: makeExtensions() }) });
+  let guide = null;
 
   return {
     view,
     getCode: () => view.state.doc.toString(),
     // fresh = true: a brand new editor state, so Undo cannot go back to another language's code.
     setCode(code, fresh = false) {
-      if (fresh) { view.setState(EditorState.create({ doc: code, extensions: makeExtensions() })); onChange(code); return; }
+      if (fresh) { view.setState(EditorState.create({ doc: code, extensions: makeExtensions() })); if (guide) view.dispatch({ effects: setGuideEffect.of(guide) }); onChange(code); return; }
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: code }, effects: setProblemsEffect.of({ problems: [], showWhy: false }) });
     },
     setPlaceholder(text) { currentPh = placeholder(text); view.dispatch({ effects: phComp.reconfigure(currentPh) }); },
@@ -216,5 +266,21 @@ export function createEditor(parent, { onChange, onWhy, onRun }) {
       return n >= 1 && n <= doc.lines ? doc.line(n).text : '';
     },
     focus: () => view.focus(),
+    // Code Practice: show Piraki's instruction box above the "✏️ Step N" line (null = hide).
+    setGuide(g) { guide = g; view.dispatch({ effects: setGuideEffect.of(g) }); },
+    // Put the cursor at the end of the step's marker line and bring it into view.
+    gotoMarker(step) {
+      const doc = view.state.doc;
+      for (let i = 1; i <= doc.lines; i++) {
+        const l = doc.line(i);
+        const m = MARK_RX.exec(l.text);
+        if (m && Number(m[1]) === step) {
+          view.dispatch({ selection: { anchor: l.to }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+          view.focus();
+          return true;
+        }
+      }
+      return false;
+    },
   };
 }

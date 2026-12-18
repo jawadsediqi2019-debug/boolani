@@ -4,6 +4,7 @@ import { PRACTICE, PRACTICE_PARTS, TIPS } from './lessons.js';
 import { codeFor, snippet } from './gen.js';
 import { runOnce, compare, whyDifferent, checkMust } from './check.js';
 import DEMOS from './demos.json';
+import { MARK_RX } from '../editor.js';
 import { speak, stopVoice, voice } from '../learn/voice.js';
 
 const NAMES = { c: 'C', cpp: 'C++', csharp: 'C#', java: 'Java', python: 'Python', js: 'JavaScript' };
@@ -32,6 +33,27 @@ export function starterFor(lang, lesson, k) {
 export function answerFor(lang, lesson, k) {
   return codeFor(lang, lesson.program, k);
 }
+// The lines a step adds (compared with its starter) — Piraki gives them out as "pieces".
+export function newCodeFor(lang, lesson, k) {
+  const st = starterFor(lang, lesson, k).split('\n').filter((l) => !MARK_RX.test(l) && !(lang === 'python' && l.trim() === 'pass'));
+  const an = answerFor(lang, lesson, k).split('\n');
+  const A = st.map((l) => l.trim()), B = an.map((l) => l.trim());
+  const L = Array.from({ length: A.length + 1 }, () => new Array(B.length + 1).fill(0));
+  for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const groups = [];
+  let cur = null, i = 0, j = 0;
+  while (j < B.length) {
+    if (i < A.length && A[i] === B[j]) { i++; j++; cur = null; continue; }
+    if (i < A.length && L[i + 1][j] >= L[i][j + 1]) { i++; continue; }
+    if (B[j]) { if (!cur) groups.push((cur = [])); cur.push(an[j]); }
+    j++;
+  }
+  return groups.map((g) => {
+    const ind = Math.min(...g.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+    return g.map((l) => l.slice(ind)).join('\n');
+  });
+}
+
 // The code to show when a lesson opens: what the student left there, or the starter.
 export function codeToOpen(lang, id) {
   const lesson = lessonById(id);
@@ -106,12 +128,12 @@ export function createPanel(el, ctx) {
     render();
     if (view === 0) sayBuild();
   }
-  function close() { stopVoice(); lesson = null; }
+  function close() { stopVoice(); lesson = null; ctx.editor.setGuide(null); }
 
   function sayBuild() { if (voice.on) speak("Let's build this!", { force: true }); }
 
   function goStep(k, { fresh = false } = {}) {
-    view = k; fails = 0; hintN = 0; passed = false;
+    view = k; fails = 0; hintN = 0; passed = false; pieceN = 0;
     saveLesson(lang, lesson.id, { step: k });
     if (k >= 1 && k <= lesson.steps.length && fresh) {
       ctx.editor.setCode(starterFor(lang, lesson, k));
@@ -120,7 +142,7 @@ export function createPanel(el, ctx) {
     }
     render();
     el.scrollTop = 0;
-    ctx.editor.focus();
+    if (!ctx.editor.gotoMarker(k)) ctx.editor.focus();
   }
 
   function header() {
@@ -135,16 +157,47 @@ export function createPanel(el, ctx) {
     return `<div class="pp-term"><div class="pp-term-h"><i></i><i></i><i></i><span>what your program will do</span></div><pre>${d.map((p) => (p.i !== undefined ? `<span class="in">${esc(p.i)}</span>\n` : esc(p.o))).join('')}</pre></div>`;
   }
 
+  let pieceN = 0;
+  function guide(extra = {}) {
+    if (!lesson || view < 1 || view > lesson.steps.length) { ctx.editor.setGuide(null); return; }
+    const st = lesson.steps[view - 1];
+    const parts = newCodeFor(lang, lesson, view);
+    const first = (parts[0] || '').split('\n')[0];
+    const all = parts.join('\n   ⋯\n');
+    const piece = pieceN === 1 ? first + (all.trim() !== first.trim() ? '\n…' : '') : pieceN >= 2 ? all : '';
+    ctx.editor.setGuide({
+      step: view,
+      say: fill(st.say, lang),
+      piece,
+      pieceTitle: pieceN === 1 ? 'Start with this line:' : 'The new code — type it yourself:',
+      canPiece: pieceN < 2 && parts.length > 0,
+      pieceLabel: pieceN === 0 ? 'Give me a piece' : 'Show the whole piece',
+      on: (a) => { if (a === 'check') check(); else if (a === 'piece') givePiece(); },
+      ...extra,
+    });
+  }
+  function givePiece() {
+    pieceN = Math.min(pieceN + 1, 2);
+    guide();
+    ctx.editor.gotoMarker(view);
+  }
+
   function render() {
     if (!lesson) return;
+    guide();
     if (view === 0) {
       el.innerHTML = `${header()}
         <div class="pp-body">
           <h2 class="pp-goal-t">🎯 The goal</h2>
           <p class="pp-p">${fill(lesson.goal, lang)}</p>
+          <div class="pp-howto">
+            <div><span>📖</span><b>Read</b><small>a short example</small></div>
+            <div><span>✏️</span><b>Write</b><small>where Piraki waits in the code</small></div>
+            <div><span>✓</span><b>Check</b><small>Piraki tests your program</small></div>
+          </div>
+          <button class="pp-go big" data-start>Let's build this! <span>▶</span></button>
           ${demoHtml()}
           <ol class="pp-plan">${lesson.steps.map((s, i) => `<li><b>Step ${i + 1}</b> ${esc(s.title)}</li>`).join('')}</ol>
-          <button class="pp-go big" data-start>Let's build this! <span>▶</span></button>
           <p class="pp-small">You write every part yourself. Stuck? Use 💡 hints — after 3 tries you can see the answer.</p>
         </div>`;
       return;
@@ -168,15 +221,20 @@ export function createPanel(el, ctx) {
     const ex = st.show ? snippet(lang, st.show) : '';
     el.innerHTML = `${header()}
       <div class="pp-body">
+        <div class="pp-how"><span><i>1</i>Read</span><em></em><span><i>2</i>Write in the code ✏️</span><em></em><span><i>3</i>Press ✓ Check</span></div>
         <div class="pp-stepno">Step ${view} of ${lesson.steps.length}</div>
         <h2>${esc(st.title)}</h2>
         <p class="pp-p">${fill(st.explain, lang)}</p>
         ${ex ? `<div class="pp-ex"><div class="pp-ex-h">Example in ${NAMES[lang]}</div><pre>${esc(ex)}</pre>${tips.map((t) => `<p class="pp-tip">${t}</p>`).join('')}</div>` : ''}
-        <div class="pp-task"><div class="pp-task-h">✏️ Your turn</div><div>${fill(st.task, lang)}</div><div class="pp-where">Write it where the editor says <code>👉 Step ${view}</code>.</div></div>
+        <div class="pp-task"><div class="pp-task-h">✏️ Your turn</div><div>${fill(st.task, lang)}</div><button class="pp-where" data-where>📍 Where do I write? <b>Show me in the code →</b></button></div>
         <div class="pp-btns">
           <button class="pp-go" data-check>✓ Check my code</button>
-          <button class="pp-sec" data-hint>💡 Hint</button>
-          <button class="pp-sec" data-reset title="Start this step again">↺</button>
+          <button class="pp-sec" data-run title="Run it yourself and type the input (Ctrl+Enter)">▶ Try it</button>
+        </div>
+        <div class="pp-help"><span>Stuck?</span>
+          <button class="pp-chip" data-hint>💡 Hint</button>
+          <button class="pp-chip" data-piece>🧩 A piece of code</button>
+          <button class="pp-chip" data-reset title="Start this step again">↺ Start over</button>
         </div>
         <div class="pp-hints"></div>
         <div class="pp-result"></div>
@@ -213,8 +271,8 @@ export function createPanel(el, ctx) {
     try {
       const mustMsg = checkMust(code, lang, st.must);
       if (mustMsg) { fail(`<div class="pp-r-h">🤔 Not yet</div><p>${mustMsg}</p>`); return; }
-      if (code.includes(`👉 Step ${view}`) && code.replace(/\s/g, '') === starterFor(lang, lesson, view).replace(/\s/g, '')) {
-        fail(`<div class="pp-r-h">✏️ Write your code first</div><p>The program is still the same as the starter. Write your code where it says <code>👉 Step ${view}</code>.</p>`, false);
+      if (code.includes(`✏️ Step ${view}`) && code.replace(/\s/g, '') === starterFor(lang, lesson, view).replace(/\s/g, '')) {
+        fail(`<div class="pp-r-h">✏️ Write your code first</div><p>The program is still the same as the starter. Write your code where it says <code>✏️ Step ${view}</code>.</p>`, false);
         return;
       }
       await ctx.ensureEngine(lang, (msg) => result(`<p class="pp-wait">⏳ ${msg}</p>`));
@@ -260,6 +318,7 @@ export function createPanel(el, ctx) {
       saveLesson(lang, lesson.id, { done });
       ctx.celebrate();
       const last = view === lesson.steps.length;
+      ctx.editor.setGuide({ step: view, say: `✅ <b>${last ? 'Your program works!' : 'Step done!'}</b> Press <b>${last ? 'Finish' : 'Next step'}</b> on the left.`, canPiece: false, on: () => {} });
       result(`<div class="pp-r-h">✅ ${last ? 'Your program works!' : 'Step ' + view + ' done!'}</div>
         <p>${['Great job!', 'Nailed it!', 'Perfect!', 'You did it!'][view % 4]} All ${st.tests.length} test${st.tests.length > 1 ? 's' : ''} passed${fails ? ` after ${fails + 1} tries — that's how programmers work 💪` : ' on the first try 🔥'}.</p>
         <button class="pp-go" data-next>${last ? 'Finish the lesson 🎉' : 'Next step →'}</button>`, 'ok');
@@ -285,10 +344,13 @@ export function createPanel(el, ctx) {
       if (k === view) return;
       if (k === 0) { goStep(0); return; }
       if (view > lesson.steps.length && k === 1) { goStep(1, { fresh: true }); return; }
-      if (k > doneSteps(lang, lesson.id)) goStep(k, { fresh: !ctx.editor.getCode().includes(`👉 Step ${k}`) });
+      if (k > doneSteps(lang, lesson.id)) goStep(k, { fresh: !ctx.editor.getCode().includes(`✏️ Step ${k}`) });
       else goStep(k, { fresh: confirm(`Load the starting code of step ${k}? (OK = start that step again, Cancel = just read it)`) });
     }
     else if (b.matches('[data-check]')) check();
+    else if (b.matches('[data-where]')) { if (!ctx.editor.gotoMarker(view)) ctx.toast('The ✏️ line is gone — just write your code in main.'); }
+    else if (b.matches('[data-piece]')) givePiece();
+    else if (b.matches('[data-run]')) ctx.run();
     else if (b.matches('[data-hint]')) { hintN++; renderHints(); }
     else if (b.matches('[data-reset]')) {
       if (confirm('Start this step again? Your code for this step will be replaced by the starting code.')) { ctx.editor.setCode(starterFor(lang, lesson, view)); rememberCode(lang, lesson.id, ctx.editor.getCode()); result(''); }

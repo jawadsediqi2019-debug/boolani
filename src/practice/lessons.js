@@ -476,7 +476,7 @@ export const PRACTICE = [
         todo: 'count the seconds (3 places!)',
         tests: [{ in: ['3'], out: ['Liftoff!', 'That took 3 seconds'], tight: true }, { in: ['7'], out: ['That took 7 seconds'] }],
         must: ['var:count'],
-        hints: ['Three places are marked with 👉 in the code.', 'Before the loop: count = 0. Inside: count++. After Liftoff!: print it.'],
+        hints: ['Three places are marked with ✏️ in the code.', 'Before the loop: count = 0. Inside: count++. After Liftoff!: print it.'],
       },
     ],
   },
@@ -675,7 +675,7 @@ export const PRACTICE = [
         todo: 'write greet(name) and call it',
         tests: [{ in: ['Sara'], out: ['Hello, Sara!'] }, { in: ['Javad'], out: ['Hello, Javad!'] }],
         must: ['func:greet'],
-        hints: ['The function has one parameter: the name (text).', 'Two 👉 places: the function itself (top) and the call <code>greet(name)</code> (bottom).'],
+        hints: ['The function has one parameter: the name (text).', 'Two ✏️ places: the function itself (top) and the call <code>greet(name)</code> (bottom).'],
       },
       {
         title: 'A function that returns',
@@ -931,3 +931,97 @@ export const TIPS = {
     js: 'A character is just short text: compare with <code>op === \'+\'</code>',
   },
 };
+
+// Piraki's one-line instruction, shown INSIDE the code right where the student writes.
+const SAY = {
+  hello: [
+    'Use <code>{P}</code> to print <b>Hello, World!</b> — text goes in "double quotes".',
+    'One more <code>{P}</code> line: <b>My first program works!</b>',
+    'Three prints, one per line of the box: <b>*****</b>, <b>* B *</b>, <b>*****</b>',
+  ],
+  vars: [
+    'Make a variable <b>age</b> = 20, then print <b>Age: </b> and the variable.',
+    'Print <b>Next year: </b> followed by <b>age + 1</b>.',
+    'Set <b>age = age + 5</b>, then print <b>In 5 years: </b> and age.',
+  ],
+  input: [
+    'Ask a question, read a number into <b>n</b>, then print <b>You typed </b> and n.',
+    'Read <b>a</b> and <b>b</b>, then print like <b>3 + 2 = 5</b>.',
+    'Read a word into <b>name</b>, then print <b>Nice to meet you, </b>name<b>!</b>',
+  ],
+  math: [
+    'Three prints: a + b, a - b and a * b (like <b>7 + 2 = 9</b>).',
+    'Two prints: the division <b>a / b</b> and the remainder <b>a % b</b>.',
+    'Make a decimal <b>avg = (a + b) / 2.0</b> and print <b>Average = </b> with 2 decimals.',
+  ],
+  ifelse: [
+    'Write an <b>if</b>: when <b>n &gt; 0</b>, print <b>Positive</b>.',
+    'Add <b>else</b> after your if: print <b>Zero or negative</b>.',
+    'A new if/else: <b>n % 2 == 0</b> → <b>Even</b>, otherwise <b>Odd</b>.',
+  ],
+  grades: [
+    'Write an <b>if</b>: score <b>&gt;= 90</b> → print <b>Grade A</b>.',
+    'Add two <b>else if</b>: &gt;= 80 → <b>Grade B</b>, &gt;= 70 → <b>Grade C</b>.',
+    'Add <b>else if</b> &gt;= 50 → <b>Grade D</b>, then <b>else</b> → <b>Grade F</b>.',
+  ],
+  logic: [
+    'One <b>if</b> with two conditions joined by AND: <b>age &gt;= 13</b> and <b>age &lt;= 19</b>.',
+    'Add <b>else</b>: print <b>You are not a teenager</b>.',
+    'New <b>if</b> with OR: <b>age &lt; 0</b> or <b>age &gt; 120</b> → <b>That age looks wrong!</b>',
+  ],
+  switch: [
+    'Write <b>switch (choice)</b> with <b>case 1</b> → <b>Here is your coffee</b>.',
+    'Add <b>case 2</b> (tea) and <b>case 3</b> (juice) — each with its own break.',
+    'Add <b>default</b> → <b>Sorry, we do not have that</b>.',
+  ],
+  forcount: [
+    'A <b>for</b> loop: i from <b>1</b> to <b>n</b>, print <b>i</b> each time.',
+    'Print <b>Even numbers:</b>, then loop i = 2, 4, 6 … up to n (step 2).',
+    'Print <b>Countdown:</b>, then loop from <b>n</b> down to <b>1</b>.',
+  ],
+  forsum: [
+    '<b>total = 0</b>, a loop that adds i, then print <b>Sum = </b>total.',
+    '<b>product = 1</b>, a loop that multiplies by i, then print <b>Product = </b>.',
+    'A loop i = 1 … 10 printing <b>n x i = n*i</b>.',
+  ],
+  countdown: [
+    '<b>while (n &gt; 0)</b>: print n, then make n one smaller.',
+    'After the loop (not inside!), print <b>Liftoff!</b>',
+    'count = 0 here, count++ in the loop, print it at the end — 3 places.',
+  ],
+  digits: [
+    '<b>total = 0</b>; while num &gt; 0: add <b>num % 10</b>, then <b>num = num / 10</b>. Print it.',
+    'Count the turns: <b>count = 0</b>, <b>count++</b> in the loop, print <b>Digits = </b>.',
+    '<b>rev = rev * 10 + num % 10</b> inside the loop, then print <b>Reversed = </b>.',
+  ],
+  guess: [
+    'A <b>do … while</b>: read <b>guess</b> while it is not <b>secret</b>. Then print Correct!',
+    'Inside the loop after reading: <b>Too low</b> or <b>Too high</b>.',
+    'tries = 0 before, tries++ inside, print <b>You needed … tries</b> after.',
+  ],
+  patterns: [
+    'Inner loop: <b>j</b> from 1 to <b>i</b> prints <b>*</b> (no new line). Then end the line.',
+    'Two loops again, but the inner one prints <b>j</b> and a space.',
+  ],
+  arrays: [
+    'Loop i = 0 … 4 reading <b>nums[i]</b>. Then print them all on one line.',
+    'Add up <b>nums[i]</b> in a loop. Print <b>Sum</b> and <b>Average</b> (2 decimals).',
+    '<b>big = nums[0]</b>; loop from 1: if nums[i] &gt; big, big = nums[i].',
+  ],
+  functions: [
+    'Write <b>greet(name)</b> that prints Hello, name! — then call it below.',
+    'Write <b>square(x)</b> that <b>returns</b> x * x. Read n and print it squared.',
+    'Write <b>bigger(a, b)</b> that returns the bigger one. Print it for n and 10.',
+  ],
+  calculator: [
+    'switch on <b>op</b>: <b>case \'+\'</b> prints the sum, <b>case \'-\'</b> the difference.',
+    "Add <b>case '*'</b> and <b>case '/'</b> — check b == 0 first!",
+    'Add <b>default</b>: print <b>Unknown operator </b> and op.',
+  ],
+  bank: [
+    'do { menu, read choice, switch with case 1 → Balance } while choice != 0. Then Bye!',
+    'Case 2: read <b>amount</b>, add it to <b>balance</b>, print Done. Balance: …',
+    'Case 3: if amount &gt; balance → Not enough money! else subtract and print.',
+  ],
+};
+for (const l of PRACTICE) l.steps.forEach((st, i) => { st.say = (SAY[l.id] || [])[i] || st.todo; });

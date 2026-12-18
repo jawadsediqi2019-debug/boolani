@@ -582,7 +582,7 @@ function renderLangPicker() {
   if (!l) return;
   const cur = $('.lang-current');
   cur.style.setProperty('--c', l.color);
-  cur.innerHTML = `<span class="mini-badge${l.badge.length > 3 ? ' long' : ''}" dir="ltr">${l.badge}</span><span dir="ltr">${l.name}</span><span class="caret">▾</span>`;
+  cur.innerHTML = `<span class="mini-badge${l.badge.length > 3 ? ' long' : ''}" dir="ltr">${l.badge}</span><span dir="ltr">${l.name}</span>`;
   $('.lang-menu').innerHTML = LANGUAGES.map((x) => `
     <button data-pick="${x.id}" class="${x.id === l.id ? 'on' : ''} ${x.ready ? '' : 'soon'}" style="--c:${x.color}">
       <span class="mini-badge${x.badge.length > 3 ? ' long' : ''}" dir="ltr">${x.badge}</span><span dir="ltr">${x.name}</span>${x.ready ? '' : `<em>${t(state.ui, 'comingSoon')}</em>`}
@@ -590,7 +590,7 @@ function renderLangPicker() {
   $('.file-name').textContent = l.ext;
   $('.file-dot').style.background = l.color;
 }
-$('.lang-current').onclick = (e) => { e.stopPropagation(); $('.lang-picker').classList.toggle('open'); };
+// The language is chosen on the home page; here it is only a label.
 document.addEventListener('click', () => $('.lang-picker').classList.remove('open'));
 $('.lang-menu').addEventListener('click', (e) => {
   const b = e.target.closest('[data-pick]');
@@ -607,6 +607,7 @@ const panel = createPanel($('.pr-panel'), {
   toast,
   setProblems: (list, fromRun) => setProblems(list, fromRun),
   celebrate: () => celebrate(),
+  run: () => run(),
   async ensureEngine(lang, onMsg) {
     const kind = engines.engineFor(lang);
     if (!kind || (state.engine[kind] && state.engine[kind].ready)) return;
