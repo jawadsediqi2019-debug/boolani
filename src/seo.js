@@ -25,7 +25,7 @@ const T = (s) => `${s} | Boolani`;
 
 export function allRoutes() {
   const r = [];
-  r.push({ path: '/', title: 'Boolani — Run C, C++, C#, Java, Python & JavaScript online · Learn to code', desc: 'Free online code editor for beginners: write and run C, C++, C#, Java, Python and JavaScript in your browser — no setup. Mistakes explained in plain English, guided Code Practice and Learn courses.', pri: '1.0' });
+  r.push({ path: '/', h1: 'Boolani — run C, C++, C#, Java, Python & JavaScript online and learn to code', title: 'Boolani — Run C, C++, C#, Java, Python & JavaScript online · Learn to code', desc: 'Free online code editor for beginners: write and run C, C++, C#, Java, Python and JavaScript in your browser — no setup. Mistakes explained in plain English, guided Code Practice and Learn courses.', pri: '1.0' });
   for (const l of LANGS) r.push({ path: `/${l.id}`, title: T(`Online ${l.name} compiler for beginners — run ${l.name} code in your browser`), desc: `Write and run ${l.name} code online, free and with no setup. Live input (${l.extra}), clear red marks on mistakes and Piraki explains every error in plain English.`, pri: '0.9' });
   r.push({ path: '/practice', title: T('Code Practice — learn C, C++, C#, Java, Python & JavaScript step by step'), desc: '18 guided coding exercises in 6 languages: input/output, if/else, switch, for, while and do-while loops, arrays, functions and mini projects. You write the code, Piraki checks it.', pri: '0.9' });
   for (const lesson of PRACTICE) for (const l of LANGS) {

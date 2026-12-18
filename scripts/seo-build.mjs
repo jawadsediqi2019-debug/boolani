@@ -22,8 +22,11 @@ function pageFor(r) {
   h = h.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${attr(r.title)}$2`);
   h = h.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${attr(r.desc)}$2`);
   // readable text for search engines that don't run JavaScript
-  const links = ['/', '/practice', '/learn', '/learn/hardware', '/learn/flowchart', '/learn/pseudocode', '/c', '/python', '/java'].map((p) => `<a href="${p}">${p}</a>`).join(' ');
-  h = h.replace('<div id="app"></div>', `<div id="app"></div><noscript><h1>${attr(r.title)}</h1><p>${attr(r.desc)}</p><p>${links}</p></noscript>`);
+  const links = [['/', 'Home'], ['/practice/', 'Code Practice'], ['/learn/', 'Learn'], ['/learn/hardware/', 'Hardware & Software'], ['/learn/flowchart/', 'Flowcharts'], ['/learn/pseudocode/', 'Pseudocode'], ['/c/', 'C'], ['/cpp/', 'C++'], ['/csharp/', 'C#'], ['/java/', 'Java'], ['/python/', 'Python'], ['/js/', 'JavaScript']].map(([p, t]) => `<a href="${p}">${attr(t)}</a>`).join(' · ');
+  // A real heading and text in the page itself (search engines read this before any script runs).
+  // The app replaces it the moment it starts, so visitors see the normal page.
+  const h1 = attr(r.h1 || r.title.replace(/\s*\|\s*Boolani\s*$/, ''));
+  h = h.replace('<div id="app"></div>', `<div id="app"><main class="seo-shell"><div class="seo-logo">B</div><h1>${h1}</h1><p>${attr(r.desc)}</p><nav>${links}</nav></main></div>`);
   return h;
 }
 
