@@ -9,13 +9,15 @@ import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/700.css';
 import './styles.css';
 import './ide-pro.css';
+import './home.css';
 
 import { UI, t, num } from './i18n.js';
 import { LANGUAGES, TEMPLATES } from './templates.js';
 import { EXAMPLES, EXAMPLE_LIST } from './examples.js';
 import { createEditor } from './editor.js';
 import { createTerminal } from './terminal.js';
-import { createBoo, BEAR_SVG, BEAR_DEFS, BEAR_STANDALONE, ICON } from './boo.js';
+import { createBoo, BEAR_SVG, BEAR_DEFS, BEAR_STANDALONE, ROBOT_SVG, ICON } from './boo.js';
+import { navHtml, searchBtnHtml, initSearch, markNav } from './gnav.js';
 import { explain } from './helper/catalog.js';
 import { Engines } from './runtime.js';
 import { createLearn, BOOK } from './learn/index.js';
@@ -23,6 +25,7 @@ import { initPhone } from './phone.js';
 import { navigate, routeHash, ROUTE_EVENT } from './nav.js';
 import { applyMeta } from './seo.js';
 import { renderHub, createPanel, codeToOpen, rememberCode, lessonById, PRACTICE_LANGS } from './practice/index.js';
+import './sections.css';
 
 // ---------------- small helpers ----------------
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -57,85 +60,168 @@ app.innerHTML = `
   <div class="gridfloor"></div>
 
   <section id="home" class="screen">
+    <div class="home-glow" aria-hidden="true"></div>
     <header class="topbar home-bar">
-      <a class="logo" href="/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>
+      <a class="logo" href="/"><span class="logo-mark">B</span><span class="logo-text">Boolani</span></a>
       <div class="spacer"></div>
+      ${navHtml()}
+      <div class="spacer"></div>
+      ${searchBtnHtml()}
       <div class="ui-switch"></div>
+      <button type="button" class="signin-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="signIn"></span></button>
+      <a class="btn-primary sm hide-m" href="/code" data-i18n="startFree"></a>
     </header>
-    <main class="hero">
-      <div class="hero-left">
-        <div class="eyebrow rise" style="--r:0"><span class="dot"></span><span data-i18n="tagline"></span></div>
-        <h1 class="rise" style="--r:1" data-i18n-html="heroTitle"></h1>
-        <p class="hero-sub rise" style="--r:2" data-i18n="heroSub"></p>
-        <div class="paths rise" style="--r:3">
-          <a class="path p-practice" href="/practice">
-            <span class="path-top"><span class="path-ico code-ico">&lt;/&gt;</span><span class="path-arrow">→</span></span>
-            <b data-i18n="practiceBtn"></b>
-            <small data-i18n="practiceBtnSub"></small>
-            <span class="path-meta" data-i18n="practiceMeta"></span>
+    <main class="h-main">
+      <section class="h-hero">
+        <div class="h-copy">
+          <div class="h-badge rise" style="--r:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="hBadge"></span></div>
+          <h1 class="rise" style="--r:1" data-i18n-html="hTitle"></h1>
+          <p class="h-sub rise" style="--r:2" data-i18n="hSub"></p>
+          <div class="h-actions rise" style="--r:3">
+            <a class="btn-primary" href="/code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i18n="hStart"></span><span aria-hidden="true" class="arr">→</span></a>
+            <a class="btn-ghost" href="/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg><span data-i18n="hExplore"></span></a>
+          </div>
+        </div>
+        <div class="h-bot rise" style="--r:2" aria-hidden="true">
+          <div class="hb-orbit"></div>
+          <div class="hb-stars"><i></i><i></i><i></i><i></i></div>
+          <div class="hb-robot">${ROBOT_SVG}</div>
+          <div class="hb-pad"><i></i></div>
+          <div class="hb-bubble"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span data-i18n="hHello"></span></div>
+        </div>
+      </section>
+
+      <section class="h-pick rise" style="--r:4" aria-labelledby="hPickH">
+        <div class="h-pick-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span id="hPickH" data-i18n="pickLangShort"></span></div>
+        <div class="h-pick-list" dir="ltr"></div>
+        <a class="h-pick-go" href="/code" aria-label="All languages"><span aria-hidden="true">→</span></a>
+      </section>
+
+      <section class="h-feats" aria-label="Boolani">
+        <a class="h-feat rise" style="--r:5" href="/practice"><span class="hf-ico"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><div><b data-i18n="navLearnCoding"></b><p data-i18n="fLcSub"></p><span class="hf-go"><span data-i18n="fLcGo"></span> →</span></div></a>
+        <a class="h-feat rise" style="--r:6" href="/learn"><span class="hf-ico"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5"/></svg></span><div><b data-i18n="fCrTitle"></b><p data-i18n="fCrSub"></p><span class="hf-go"><span data-i18n="fCrGo"></span> →</span></div></a>
+        <a class="h-feat rise" style="--r:7" href="/learn/hardware"><span class="hf-ico"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><div><b data-i18n="navExam"></b><p data-i18n="fExSub"></p><span class="hf-go"><span data-i18n="fExGo"></span> →</span></div></a>
+      </section>
+
+      <section class="h-sec" aria-labelledby="hCoursesH">
+        <div class="h-sec-head"><h2 id="hCoursesH" data-i18n="coursesH"></h2><a href="/learn" data-i18n="allCourses"></a></div>
+        <div class="h-courses" dir="ltr">
+          <a class="h-course c1" href="/learn/hardware">
+            <div class="h-vis bits" aria-hidden="true"><b>1</b><i>0</i><b>1</b><b>1</b><i>0</i><i>0</i><b>1</b><i>0</i><em>= 178</em></div>
+            <small>COURSE 01</small><strong>Hardware &amp; Software</strong><span>Binary, logic gates, K-maps</span>
           </a>
-          <a class="path p-learn" href="/learn">
-            <span class="path-top"><span class="path-ico">${BOOK}</span><span class="path-arrow">→</span></span>
-            <b data-i18n="learnBtn"></b>
-            <small data-i18n="learnBtnSub"></small>
-            <span class="path-meta" data-i18n="learnMeta"></span>
+          <a class="h-course c2" href="/learn/flowchart">
+            <div class="h-vis" aria-hidden="true"><svg viewBox="0 0 250 70" fill="none"><rect x="4" y="22" width="56" height="26" rx="13"/><text x="32" y="39">start</text><path class="ln" d="M60 35h22"/><path class="hd" d="M82 35l4-3v6z"/><path d="M118 10l30 25-30 25-30-25z"/><text x="118" y="39">x&gt;5?</text><path class="ln" d="M148 35h22"/><path class="hd" d="M170 35l4-3v6z"/><rect x="176" y="20" width="68" height="30" rx="3"/><text x="210" y="39">print x</text></svg></div>
+            <small>COURSE 02</small><strong>Flowcharts</strong><span>Shapes, decisions, loops</span>
+          </a>
+          <a class="h-course c3" href="/learn/pseudocode">
+            <div class="h-vis code" aria-hidden="true"><span class="k">WHILE</span> x &lt; 10<br>&nbsp;&nbsp;&nbsp;x ← x + 1<br><span class="k">END WHILE</span><i class="cur"></i></div>
+            <small>COURSE 03</small><strong>Pseudocode</strong><span>IF, WHILE, FOR, examples</span>
           </a>
         </div>
-        <ul class="perks rise" style="--r:4">
-          <li><span class="perk-ico"><svg viewBox="0 0 24 24"><path d="M4 6l5 5-5 5M12 17h8"/></svg></span><div><b data-i18n="feature1"></b><span data-i18n="feature1d"></span></div></li>
-          <li><span class="perk-ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 12h8" class="red"/></svg></span><div><b data-i18n="feature2"></b><span data-i18n="feature2d"></span></div></li>
-          <li><span class="perk-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.3 3.6 8.5s-1 6.1-3.6 8.5M12 3.5C9.4 5.9 8.4 8.8 8.4 12s1 6.1 3.6 8.5"/></svg></span><div><b data-i18n="feature3"></b><span data-i18n="feature3d"></span></div></li>
-        </ul>
-      </div>
-      <div class="hero-right">
-        <div class="hero-bear rise" style="--r:2">${BEAR_SVG}<div class="bubble"><b data-i18n="pickLang"></b><span data-i18n="imPiraki"></span></div></div>
-        <div class="m-label m-only" data-i18n="orCode"></div>
-        <div class="cards rise" style="--r:3"></div>
-      </div>
+      </section>
+      <footer class="home-foot"><span class="made-by" data-i18n="madeBy"></span><span class="sep">•</span><span data-i18n="footer"></span></footer>
     </main>
-    <footer class="home-foot rise" style="--r:5"><span class="made-by" data-i18n="madeBy"></span><span class="sep">·</span><span data-i18n="footer"></span></footer>
+  </section>
+
+  <section id="choose" class="screen" hidden>
+    <div class="home-glow" aria-hidden="true"></div>
+    <header class="topbar home-bar">
+      <a class="logo" href="/"><span class="logo-mark">B</span><span class="logo-text">Boolani</span></a>
+      <div class="spacer"></div>
+      ${navHtml()}
+      <div class="spacer"></div>
+      ${searchBtnHtml()}
+      <div class="ui-switch"></div>
+      <button type="button" class="signin-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="signIn"></span></button>
+    </header>
+    <main class="ch-main">
+      <div class="ch-head">
+        <div class="h-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span data-i18n="chBadge"></span></div>
+        <h1 data-i18n-html="chTitle"></h1>
+        <p data-i18n="chSub"></p>
+      </div>
+      <div class="ch-grid" dir="ltr"></div>
+      <p class="ch-tip"><span class="ch-tip-bot">${BEAR_SVG}</span><span data-i18n="chTip"></span></p>
+    </main>
   </section>
 
   <section id="ide" class="screen" hidden>
     <header class="topbar ide-bar">
-      <a class="logo small" href="/" title=""><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>
-      <a class="pr-back" href="/practice">← Code Practice</a>
+      <a class="logo small" href="/" title=""><span class="logo-mark">B</span><span class="logo-text">Boolani</span></a>
+      <div class="ide-crumb" dir="ltr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><a href="/code" data-i18n="navCode"></a><span>/</span><b class="ic-lang"></b></div>
+      <a class="pr-back" href="/practice">← Learn Coding</a>
       <div class="lang-picker">
         <button class="lang-current"></button>
         <div class="lang-menu"></div>
       </div>
-      <div class="status-chip"><span class="status-dot"></span><span class="status-text"></span></div>
       <div class="spacer"></div>
+      <nav class="ide-seg" aria-label="Sections">
+        <a href="/code" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span data-i18n="edTab"></span></a>
+        <a href="/practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="navLearnCoding"></span></a>
+        <a href="/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><span data-i18n="navCourses"></span></a>
+      </nav>
+      <div class="spacer"></div>
+      <div class="status-chip"><span class="status-dot"></span><span class="status-text"></span></div>
+      <span class="run-time" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span></span></span>
+      <button class="hd-btn share-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-i18n="share"></span></button>
+      ${searchBtnHtml()}
       <div class="ui-switch"></div>
-      <button class="run-btn"><span class="run-ico">▶</span><span class="run-label"></span></button>
+      <button type="button" class="signin-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span data-i18n="signIn"></span></button>
     </header>
     <div class="progress"><span></span></div>
     <main class="workspace">
+      <aside class="ide-side" dir="ltr">
+        <div class="side-box">
+          <button type="button" class="side-head" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg><span data-i18n="sideLangs"></span><i aria-hidden="true">▾</i></button>
+          <div class="side-langs"></div>
+          <div class="side-hint" data-i18n="dblHint"></div>
+        </div>
+        <nav class="side-nav">
+          <a href="/practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span data-i18n="navLearnCoding"></span></a>
+          <button type="button" class="side-ex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span data-i18n="examples"></span></button>
+          <a href="/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><span data-i18n="navCourses"></span></a>
+          <a href="/learn/hardware"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="navExam"></span></a>
+        </nav>
+        <div class="side-files">
+          <div class="side-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="sideFiles"></span></div>
+          <div class="side-file-list"></div>
+          <button type="button" class="side-act side-open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="sideOpen"></span></button>
+          <button type="button" class="side-act side-save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span data-i18n="sideSave"></span></button>
+        </div>
+        <div class="spacer"></div>
+        <a class="side-more" href="/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><b data-i18n="learnMore"></b><small><span data-i18n="learnMoreSub"></span> →</small></a>
+      </aside>
       <aside class="pr-panel glass" dir="ltr"></aside>
       <div class="editor-card glass" dir="ltr">
         <div class="card-head">
           <span class="file-tab"><span class="file-dot"></span><span class="file-name"></span></span>
-          <div class="ex-picker"><button class="tool-btn ex-btn"><span class="ico">📚</span><span data-i18n="examples"></span><span class="caret">▾</span></button><div class="ex-menu"></div></div>
+          <div class="ed-tabs" role="tablist"></div>
+          <div class="tab-add-box"><button type="button" class="tab-add" aria-haspopup="true">+</button><div class="tab-menu"></div></div>
           <div class="spacer"></div>
-          <button class="tool-btn open-btn"><span class="ico">📂</span><span data-i18n="openFile"></span></button>
-          <button class="tool-btn save-btn"><span class="ico">💾</span><span data-i18n="saveFile"></span></button>
+          <button class="run-btn"><span class="run-ico">▶</span><span class="run-label"></span></button>
+          <div class="ex-picker"><button class="tool-btn ex-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span data-i18n="examples"></span><span class="caret">▾</span></button><div class="ex-menu"></div></div>
+          <button class="tool-btn reset-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg><span data-i18n="resetCode"></span></button>
+          <button class="tool-btn save-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span data-i18n="saveFile"></span></button>
+          <button class="tool-btn fs-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span data-i18n="fullscreen"></span></button>
+          <div class="ed-more">
+            <button class="tool-btn more-btn" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span data-i18n="moreTools"></span></button>
+            <div class="more-menu">
+              <button class="tool-btn open-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="openFile"></span></button>
+              <button class="tool-btn tidy-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span data-i18n="tidyLbl"></span></button>
+              <span class="size-ctl"><button class="tool-btn icon-only sz-down">A−</button><button class="tool-btn icon-only sz-up">A+</button></span>
+              <span class="more-row"><button class="tool-btn undo-btn" disabled><span class="ico">↶</span><span data-i18n="undo"></span></button><button class="tool-btn redo-btn" disabled><span class="ico">↷</span><span data-i18n="redo"></span></button></span>
+            </div>
+          </div>
           <input type="file" class="file-input" accept=".c,.h,.cpp,.cc,.cxx,.hpp,.cs,.py,.js,.mjs,.java,.txt" hidden>
-          <span class="tool-sep"></span>
-          <button class="tool-btn icon-only tidy-btn"><span class="ico">✨</span></button>
-          <span class="size-ctl"><button class="tool-btn icon-only sz-down">A−</button><button class="tool-btn icon-only sz-up">A+</button></span>
-          <button class="tool-btn icon-only share-btn"><span class="ico">🔗</span></button>
-          <span class="tool-sep"></span>
-          <button class="tool-btn undo-btn" disabled><span class="ico">↶</span><span data-i18n="undo"></span></button>
-          <button class="tool-btn redo-btn" disabled><span class="ico">↷</span><span data-i18n="redo"></span></button>
-          <span class="tool-sep"></span>
-          <button class="ghost-btn reset-btn" data-i18n="resetCode"></button>
         </div>
         <div class="editor-host"></div>
+        <div class="ed-foot"><span data-i18n="edTip"></span></div>
         <div class="drop-veil"><span>📂</span><b data-i18n="dropHere"></b></div>
       </div>
       <div class="term-card glass">
         <div class="card-head">
-          <span class="term-title"><span class="term-dots"><i></i><i></i><i></i></span><span data-i18n="terminal"></span></span>
+          <span class="term-title"><span class="term-dots"><i></i><i></i><i></i></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span data-i18n="terminal"></span></span>
           <span class="term-summary"></span>
           <div class="spacer"></div>
           <button class="ghost-btn copy-btn" data-i18n="copyOut"></button>
@@ -143,6 +229,7 @@ app.innerHTML = `
         </div>
         <div class="term-host" dir="ltr"></div>
       </div>
+      <div class="boo-root"></div>
     </main>
     <footer class="ide-status" dir="ltr">
       <span class="sb-item sb-lang"><i></i><span></span></span>
@@ -153,7 +240,6 @@ app.innerHTML = `
       <span class="sb-item">UTF-8</span>
       <button class="sb-item sb-pk">${ICON}<span>Piraki</span></button>
     </footer>
-    <div class="boo-root"></div>
   </section>
   <section id="learn" class="screen" hidden></section>
   <section id="practice" class="screen" hidden></section>
@@ -164,29 +250,31 @@ const home = $('#home');
 const ide = $('#ide');
 const learnEl = $('#learn');
 const practiceEl = $('#practice');
-const LOGO_SMALL = '<a class="logo small" href="/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>';
+const chooseEl = $('#choose');
+const LOGO_SMALL = '<a class="logo small" href="/"><span class="logo-mark">B</span><span class="logo-text">Boolani</span></a>';
 const learn = createLearn(learnEl, {
   getUi: () => state.ui,
   bear: BEAR_SVG,
-  logoHtml: '<a class="logo small" href="/"><span class="logo-mark">B</span><span class="logo-text">boolani</span></a>',
+  logoHtml: LOGO_SMALL + navHtml(),
 });
+learnEl.querySelector('.learn-bar .voice-box').insertAdjacentHTML('beforebegin', searchBtnHtml());
+initSearch({ t, getUi: () => state.ui, navigate });
 
-// ---------------- language cards ----------------
+// ---------------- the languages around Piraki (homepage "Code" orbit) ----------------
+const langIcon = (l) => `<span class="lx ${l.badge.length > 2 ? 'long' : ''}" style="--c:${l.color};--g:${l.glow}">${l.badge}</span>`;
 function renderCards() {
-  $('.cards').innerHTML = LANGUAGES.map((l) => `
-    <button class="lang-card ${l.ready ? '' : 'soon'}" data-lang="${l.id}" style="--c:${l.color};--g:${l.glow}">
-      <span class="badge${l.badge.length > 3 ? ' long' : ''}" dir="ltr">${l.badge}</span>
-      <span class="card-name" dir="ltr">${l.name}</span>
-      ${l.ready ? '<span class="card-go">→</span>' : `<span class="soon-tag">${t(state.ui, 'comingSoon')}</span>`}
-    </button>`).join('');
+  const ui = state.ui;
+  const pick = $('.h-pick-list');
+  if (pick) pick.innerHTML = LANGUAGES.map((l) => `<a class="h-pill" href="/${l.id}" style="--g:${l.glow}">${langIcon(l)}<span>${l.name}</span></a>`).join('');
+  const grid = $('.ch-grid');
+  if (grid) grid.innerHTML = LANGUAGES.map((l, i) => `
+    <a class="ch-card" href="/${l.id}" style="--c:${l.color};--g:${l.glow};--i:${i}">
+      <span class="ch-top">${langIcon(l)}<code>${l.ext}</code></span>
+      <b>${l.name}</b>
+      <p>${t(ui, 'd' + l.id)}</p>
+      <span class="ch-go">${t(ui, 'chooseCode')} <span aria-hidden="true">→</span></span>
+    </a>`).join('');
 }
-$('.cards').addEventListener('click', (e) => {
-  const b = e.target.closest('.lang-card');
-  if (!b) return;
-  const l = langInfo(b.dataset.lang);
-  if (!l.ready) { toast(t(state.ui, 'csharpSoon')); return; }
-  navigate('/' + l.id);
-});
 
 // ---------------- UI language switch ----------------
 function renderSwitches() {
@@ -210,6 +298,8 @@ function applyTexts() {
   document.documentElement.dir = UI[ui].dir;
   for (const el of $$('[data-i18n]')) el.textContent = t(ui, el.dataset.i18n);
   for (const el of $$('[data-i18n-html]')) el.innerHTML = t(ui, el.dataset.i18nHtml);
+  renderCards();
+  if (state.codeLang) renderTabs();
   $('.logo.small').title = t(ui, 'home');
   renderSwitches();
   if (!learnEl.hidden) learn.refresh();
@@ -393,7 +483,7 @@ async function run() {
         const d = terminal.system(`✖ ${escapeHtml(title)} ${seeMistakesButton()}`, 'err'); hookSee(d); bump();
       }
       else if (info.stopped) terminal.system(`■ ${t(L, 'stopped')}`, 'info');
-      else if (info.code === 0) { const sec = Math.max(0.01, (performance.now() - clock.start - clock.waited) / 1000); terminal.system(`✓ ${t(L, 'finishedIn', { s: sec < 10 ? sec.toFixed(2) : sec.toFixed(1) })}`, 'ok'); celebrate(); }
+      else if (info.code === 0) { const sec = Math.max(0.01, (performance.now() - clock.start - clock.waited) / 1000); terminal.system(`✓ ${t(L, 'finishedIn', { s: sec < 10 ? sec.toFixed(2) : sec.toFixed(1) })}`, 'ok'); celebrate(); const rt = $('.run-time'); rt.hidden = false; $('span', rt).textContent = `${sec < 10 ? sec.toFixed(2) : sec.toFixed(1)}s ${t(L, 'lastRun')}`; }
       else if (typeof info.code === 'number') terminal.system(`● ${t(L, 'exitedWith', { n: info.code })}`, 'info');
       renderRunButton();
       renderStatus();
@@ -624,6 +714,92 @@ $('.lang-menu').addEventListener('click', (e) => {
   navigate(state.practice ? `/practice/${l.id}/${state.practice.id}` : '/' + l.id);
 });
 
+// ---------------- tabs + the language list on the left (main code editor) ----------------
+// Every open tab is one language (main.c, main.py…). Each keeps its own code (its draft).
+state.tabs = String(store.get('tabs', '')).split(',').filter((id) => langInfo(id));
+let sidePick = null; // a language clicked once in the list (a second click opens it)
+const saveTabs = () => store.set('tabs', state.tabs.join(','));
+function ensureTab(id) {
+  if (!state.tabs.includes(id)) { state.tabs.push(id); saveTabs(); }
+}
+function closeTab(id) {
+  const i = state.tabs.indexOf(id);
+  if (i < 0) return;
+  if (state.tabs.length === 1) { state.tabs = []; saveTabs(); navigate('/code'); return; }
+  state.tabs.splice(i, 1); saveTabs();
+  if (state.codeLang === id) navigate('/' + state.tabs[Math.max(0, i - 1)]);
+  else renderTabs();
+}
+function renderTabs() {
+  const cur = state.codeLang;
+  $('.ed-tabs').innerHTML = state.tabs.map((id) => {
+    const l = langInfo(id);
+    return `<div class="ed-tab ${id === cur ? 'on' : ''}" style="--c:${l.color}" role="tab" aria-selected="${id === cur}">
+      <button type="button" class="ed-tab-main" data-tab="${id}"><i></i>${l.ext}</button>
+      <button type="button" class="ed-tab-x" data-close="${id}" aria-label="${t(state.ui, 'closeTab')}">×</button></div>`;
+  }).join('');
+  $('.tab-menu').innerHTML = `<div class="tm-head">${t(state.ui, 'newTab')}</div>` + LANGUAGES.map((l) => `<button type="button" data-tabopen="${l.id}">${langIcon(l)}<span>${l.name}</span>${state.tabs.includes(l.id) ? '<em>●</em>' : ''}</button>`).join('');
+  $('.side-langs').innerHTML = LANGUAGES.map((l) => `
+    <button type="button" class="side-lang ${l.id === cur ? 'on' : ''} ${sidePick === l.id ? 'pick' : ''}" data-side="${l.id}" title="${t(state.ui, 'dblHint')}">
+      ${langIcon(l)}<span>${l.name}</span>${state.tabs.includes(l.id) ? '<i class="open-dot"></i>' : ''}</button>`).join('');
+  $('.side-file-list').innerHTML = state.tabs.map((id) => {
+    const l = langInfo(id);
+    return `<button type="button" class="side-file ${id === cur ? 'on' : ''}" data-tab="${id}" style="--c:${l.color}"><i></i>${l.ext}</button>`;
+  }).join('');
+  $('.side-hint').classList.toggle('show', !!sidePick);
+  const l = cur && langInfo(cur);
+  if (l) $('.ic-lang').textContent = `${l.name} ${state.ui === 'en' ? 'Language' : ''}`.trim();
+}
+$('.ed-tabs').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-close]');
+  if (x) { e.stopPropagation(); closeTab(x.dataset.close); return; }
+  const b = e.target.closest('[data-tab]');
+  if (b && b.dataset.tab !== state.codeLang) navigate('/' + b.dataset.tab);
+});
+$('.ed-tabs').addEventListener('auxclick', (e) => { const b = e.target.closest('[data-tab]'); if (b && e.button === 1) closeTab(b.dataset.tab); });
+$('.tab-add').onclick = (e) => { e.stopPropagation(); $('.tab-add-box').classList.toggle('open'); };
+$('.tab-menu').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tabopen]');
+  if (!b) return;
+  $('.tab-add-box').classList.remove('open');
+  navigate('/' + b.dataset.tabopen);
+});
+document.addEventListener('click', () => { $('.tab-add-box').classList.remove('open'); $('.ed-more').classList.remove('open'); });
+// The list on the left: one click on an open language switches to it; a double click opens a new tab.
+const phoneSized = () => matchMedia('(max-width: 760px)').matches;
+$('.side-langs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-side]');
+  if (!b) return;
+  const id = b.dataset.side;
+  if (state.tabs.includes(id) || phoneSized()) { sidePick = null; if (id !== state.codeLang) navigate('/' + id); else renderTabs(); return; }
+  // mark it without rebuilding the list (so the second click of a double click lands on the same button)
+  sidePick = id;
+  for (const x of $$('.side-lang')) x.classList.toggle('pick', x === b);
+  $('.side-hint').classList.add('show');
+});
+$('.side-langs').addEventListener('dblclick', (e) => {
+  const b = e.target.closest('[data-side]');
+  if (!b) return;
+  sidePick = null;
+  navigate('/' + b.dataset.side);
+});
+$('.side-head').onclick = () => {
+  const box = $('.side-head').parentElement;
+  const closed = box.classList.toggle('closed');
+  $('.side-head').setAttribute('aria-expanded', String(!closed));
+};
+$('.side-file-list').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) navigate('/' + b.dataset.tab); });
+$('.side-ex').onclick = (e) => { e.stopPropagation(); $('.ex-picker').classList.add('open'); };
+$('.side-open').onclick = () => $('.open-btn').click();
+$('.side-save').onclick = () => $('.save-btn').click();
+$('.more-btn').onclick = (e) => { e.stopPropagation(); $('.ed-more').classList.toggle('open'); };
+$('.more-menu').addEventListener('click', (e) => { if (e.target.closest('.sz-down, .sz-up, .undo-btn, .redo-btn')) e.stopPropagation(); });
+$('.fs-btn').onclick = () => {
+  const el = $('#ide');
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el);
+};
+
 // ---------------- Code Practice ----------------
 const panel = createPanel($('.pr-panel'), {
   editor,
@@ -644,7 +820,8 @@ const panel = createPanel($('.pr-panel'), {
 });
 function showPracticeHub() {
   const lang = PRACTICE_LANGS.includes(store.get('prLang', 'c')) ? store.get('prLang', 'c') : 'c';
-  renderHub(practiceEl, { logoHtml: LOGO_SMALL, lang });
+  renderHub(practiceEl, { logoHtml: LOGO_SMALL + navHtml(), searchHtml: searchBtnHtml(), lang });
+  translateNav();
   renderSwitches();
 }
 practiceEl.addEventListener('click', (e) => {
@@ -686,7 +863,18 @@ function openLanguage(id, opts = {}) {
 }
 
 function route() {
+  routeInner();
+  for (const a of $$('.ide-seg a')) a.classList.toggle('on', state.practice ? a.getAttribute('href') === '/practice' : a.getAttribute('href') === '/code');
+  markNav(location.pathname);
+  translateNav();
+}
+// The menu and search texts (they live in every top bar).
+function translateNav() {
+  for (const el of document.querySelectorAll('.gnav [data-i18n], .gsearch-btn [data-i18n]')) el.textContent = t(state.ui, el.dataset.i18n);
+}
+function routeInner() {
   saveDraft();
+  chooseEl.hidden = true;
   applyMeta(location.pathname);
   const pm = routeHash().match(/^#\/practice(?:\/(\w+)\/([\w-]+))?/);
   if (pm) {
@@ -727,11 +915,22 @@ function route() {
   }
   learnEl.hidden = true; learn.stop();
   const id = (routeHash().match(/^#\/(\w+)/) || [])[1];
+  if (id === 'code') {
+    if (engines.running) engines.stop(true);
+    home.hidden = true; ide.hidden = true; chooseEl.hidden = false; app.classList.add('in-ide');
+    state.codeLang = null; boo.close();
+    phoneUi.screen('home');
+    renderSwitches();
+    return;
+  }
   const l = id && langInfo(id);
   if (l && l.ready) {
     home.hidden = true; ide.hidden = false; app.classList.add('in-ide');
     phoneUi.screen('ide');
-    if (state.codeLang !== id) { openLanguage(id); phoneUi.tab('code'); }
+    ensureTab(id); sidePick = null;
+    if (state.codeLang !== id) { openLanguage(id); phoneUi.tab('code'); $('.run-time').hidden = true; }
+    renderTabs();
+    if (!phoneSized() && !boo.isOpen && !ide.classList.contains('pk-min')) boo.open();
     else if (/[?&]code=/.test(location.search)) openShared();
   } else {
     if (l && !l.ready) toast(t(state.ui, 'csharpSoon'));
@@ -743,6 +942,7 @@ function route() {
   }
 }
 window.addEventListener(ROUTE_EVENT, route);
+document.addEventListener('click', (e) => { if (e.target.closest('.signin-btn')) toast(t(state.ui, 'signSoon')); });
 
 let toastTimer = null;
 function toast(msg) {
@@ -773,7 +973,7 @@ function playIntro() {
   home.classList.add('pre-enter');
   const ov = document.createElement('div');
   ov.className = 'intro';
-  ov.innerHTML = `<div class="intro-bg"></div><div class="intro-word" dir="ltr">${[...'boolani'].map((c, i) => `<span style="color:${['#ffffff', '#e6e0ff', '#c9b8ff', '#a99bff', '#7fb4ff', '#38cfff', '#00e0ff'][i]}">${c}</span>`).join('')}</div>
+  ov.innerHTML = `<div class="intro-bg"></div><div class="intro-word" dir="ltr">${[...'boolani'].map((c, i) => `<span style="color:${['#ffffff', '#ece6ff', '#d2c4ff', '#b9a3ff', '#a08cff', '#8a9bff', '#7aa2ff'][i]}">${c}</span>`).join('')}</div>
     <div class="intro-mark">B</div><button class="intro-skip">${t(state.ui, 'skipIntro')} ›</button>`;
   document.body.appendChild(ov);
   const letters = [...ov.querySelectorAll('.intro-word span')];

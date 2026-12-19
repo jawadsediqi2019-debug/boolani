@@ -22,7 +22,7 @@ function pageFor(r) {
   h = h.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${attr(r.title)}$2`);
   h = h.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${attr(r.desc)}$2`);
   // readable text for search engines that don't run JavaScript
-  const links = [['/', 'Home'], ['/practice/', 'Code Practice'], ['/learn/', 'Learn'], ['/learn/hardware/', 'Hardware & Software'], ['/learn/flowchart/', 'Flowcharts'], ['/learn/pseudocode/', 'Pseudocode'], ['/c/', 'C'], ['/cpp/', 'C++'], ['/csharp/', 'C#'], ['/java/', 'Java'], ['/python/', 'Python'], ['/js/', 'JavaScript']].map(([p, t]) => `<a href="${p}">${attr(t)}</a>`).join(' · ');
+  const links = [['/', 'Home'], ['/practice/', 'Learn Coding'], ['/learn/', 'Learn'], ['/learn/hardware/', 'Hardware & Software'], ['/learn/flowchart/', 'Flowcharts'], ['/learn/pseudocode/', 'Pseudocode'], ['/c/', 'C'], ['/cpp/', 'C++'], ['/csharp/', 'C#'], ['/java/', 'Java'], ['/python/', 'Python'], ['/js/', 'JavaScript']].map(([p, t]) => `<a href="${p}">${attr(t)}</a>`).join(' · ');
   // A real heading and text in the page itself (search engines read this before any script runs).
   // The app replaces it the moment it starts, so visitors see the normal page.
   const h1 = attr(r.h1 || r.title.replace(/\s*\|\s*Boolani\s*$/, ''));

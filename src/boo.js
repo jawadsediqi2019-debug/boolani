@@ -1,58 +1,53 @@
-// Piraki — the panda helper.
+// Piraki — the robot helper.
 // Piraki runs fully offline: it reads the problems Piraki's brain found, can describe
 // what the student's code does, and answers common questions about Boolani.
 import { explain } from './helper/catalog.js';
 import { t, num } from './i18n.js';
 import { understand, wantsMore, detectLang, TALK } from './piraki/brain.js';
 
-// Piraki — a cute panda bear with brown eyes and thin whiskers, always shown inside a
-// glowing blue frame (an "AI agent" look).
+// Piraki — a small round robot with a ring around it (like a satellite), on a dark
+// rounded tile. One drawing is used everywhere (home, editor, Learn, Code Practice).
 // The colors are added to the page once (shared by every Piraki picture).
 export const BEAR_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defsBody('pk')}</defs></svg>`;
 
 function defsBody(id) {
   return `
-  <radialGradient id="${id}-fur" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#f1f3f8"/><stop offset="1" stop-color="#d9dde8"/></radialGradient>
-  <radialGradient id="${id}-patch" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#3a3d48"/><stop offset="1" stop-color="#16171d"/></radialGradient>
-  <radialGradient id="${id}-iris" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#e0a565"/><stop offset=".55" stop-color="#a5652e"/><stop offset="1" stop-color="#5a3214"/></radialGradient>
-  <radialGradient id="${id}-bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#16285c"/><stop offset=".6" stop-color="#0b1431"/><stop offset="1" stop-color="#060a1a"/></radialGradient>
-  <linearGradient id="${id}-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf0ff"/><stop offset=".5" stop-color="#3b9dff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>`;
+  <radialGradient id="${id}-head" cx="36%" cy="26%" r="85%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#dfe4f5"/><stop offset=".8" stop-color="#9aa2c4"/><stop offset="1" stop-color="#6a7299"/></radialGradient>
+  <linearGradient id="${id}-visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#060814"/></linearGradient>
+  <linearGradient id="${id}-ring" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b5cff"/><stop offset=".55" stop-color="#6f8bff"/><stop offset="1" stop-color="#3fd0ff"/></linearGradient>
+  <radialGradient id="${id}-bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#1c1f48"/><stop offset="1" stop-color="#0a0b1c"/></radialGradient>
+  <linearGradient id="${id}-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cff"/><stop offset="1" stop-color="#3fb8ff"/></linearGradient>`;
 }
 
-function bearBody(id) {
+// The robot itself, drawn in a 120×120 box (head centre 60,58): a glossy round helmet,
+// a dark visor with two glowing smiling eyes, ear pieces, and a ring around it.
+function robotBody(id) {
   return `
-  <circle cx="27" cy="37" r="15" fill="url(#${id}-patch)" stroke="#6b7080" stroke-width="1.2"/><circle cx="93" cy="37" r="15" fill="url(#${id}-patch)" stroke="#6b7080" stroke-width="1.2"/>
-  <circle cx="27" cy="38" r="7" fill="#4a4d5a"/><circle cx="93" cy="38" r="7" fill="#4a4d5a"/>
-  <ellipse cx="60" cy="69" rx="44" ry="40" fill="url(#${id}-fur)" stroke="#c9cfdc" stroke-width="1"/>
-  <ellipse cx="41" cy="62" rx="11.5" ry="14" transform="rotate(28 41 62)" fill="url(#${id}-patch)"/>
-  <ellipse cx="79" cy="62" rx="11.5" ry="14" transform="rotate(-28 79 62)" fill="url(#${id}-patch)"/>
-  <g class="bear-eyes">
-    <circle cx="42.5" cy="61.5" r="6.2" fill="#fff"/><circle cx="77.5" cy="61.5" r="6.2" fill="#fff"/>
-    <circle cx="43" cy="62" r="4.6" fill="url(#${id}-iris)"/><circle cx="77" cy="62" r="4.6" fill="url(#${id}-iris)"/>
-    <circle cx="43" cy="62.3" r="2.2" fill="#1a0f08"/><circle cx="77" cy="62.3" r="2.2" fill="#1a0f08"/>
-    <circle cx="44.8" cy="59.8" r="1.7" fill="#fff"/><circle cx="78.8" cy="59.8" r="1.7" fill="#fff"/>
+  <ellipse cx="60" cy="66" rx="56" ry="14" transform="rotate(-10 60 66)" fill="none" stroke="url(#${id}-ring)" stroke-width="2" stroke-opacity=".45" stroke-dasharray="120.5 400" stroke-dashoffset="-120.5"/>
+  <rect x="17" y="47" width="10" height="24" rx="5" fill="#c7cde3"/><rect x="93" y="47" width="10" height="24" rx="5" fill="#c7cde3"/>
+  <rect x="18.5" y="51" width="7" height="16" rx="3.5" fill="none" stroke="#5fc8ff" stroke-width="1.6"/><rect x="94.5" y="51" width="7" height="16" rx="3.5" fill="none" stroke="#5fc8ff" stroke-width="1.6"/>
+  <circle cx="60" cy="58" r="37" fill="url(#${id}-head)"/>
+  <ellipse cx="48" cy="35" rx="12" ry="6" fill="#fff" opacity=".55" transform="rotate(-20 48 35)"/>
+  <rect x="32" y="41" width="56" height="36" rx="18" fill="url(#${id}-visor)"/>
+  <rect x="34" y="43" width="52" height="10" rx="5" fill="#fff" opacity=".05"/>
+  <g class="bear-eyes" fill="none" stroke-linecap="round">
+    <path d="M44 63 q6 -9 12 0 M64 63 q6 -9 12 0" stroke="#4fd2ff" stroke-width="6" stroke-opacity=".25"/>
+    <path d="M44 63 q6 -9 12 0 M64 63 q6 -9 12 0" stroke="#7fe4ff" stroke-width="3.2"/>
   </g>
-  <ellipse cx="31" cy="81" rx="6.5" ry="4" fill="#ffa3b6" opacity=".45"/><ellipse cx="89" cy="81" rx="6.5" ry="4" fill="#ffa3b6" opacity=".45"/>
-  <ellipse cx="60" cy="84" rx="18" ry="13" fill="#ffffff" opacity=".9"/>
-  <path d="M54.5 75.5 Q60 72 65.5 75.5 Q64.5 80.5 60 81.5 Q55.5 80.5 54.5 75.5 Z" fill="#1f2128"/>
-  <ellipse cx="58" cy="75.6" rx="2" ry="1" fill="#fff" opacity=".6"/>
-  <path d="M60 81.5 V84.5 M53.5 85 Q56.8 89 60 85 Q63.2 89 66.5 85" stroke="#1f2128" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <g class="bear-stache" stroke="#7d8496" stroke-width=".7" stroke-linecap="round" opacity=".55">
-    <path d="M43 79 L22 75.5"/><path d="M43 83 L20 83"/><path d="M43 87 L22 90.5"/>
-    <path d="M77 79 L98 75.5"/><path d="M77 83 L100 83"/><path d="M77 87 L98 90.5"/>
-  </g>`;
+  <ellipse cx="60" cy="66" rx="56" ry="14" transform="rotate(-10 60 66)" fill="none" stroke="url(#${id}-ring)" stroke-width="2.4" stroke-dasharray="120.5 400"/>`;
 }
 
-// The glowing frame around Piraki (part of every Piraki picture).
+// Piraki on its tile (part of every Piraki picture).
 function framed(id) {
   return `
-  <rect x="5" y="5" width="110" height="110" rx="30" fill="url(#${id}-bg)"/>
-  <path d="M14 46 V30 Q14 14 30 14 H46 M74 14 H90 Q106 14 106 30 V46 M106 74 V90 Q106 106 90 106 H74 M46 106 H30 Q14 106 14 90 V74" fill="none" stroke="#7cf0ff" stroke-opacity=".28" stroke-width="1.2"/>
-  <rect x="5" y="5" width="110" height="110" rx="30" fill="none" stroke="url(#${id}-rim)" stroke-width="3"/>
-  <g transform="translate(60 66) scale(.74) translate(-60 -66)">${bearBody(id)}</g>`;
+  <rect x="4" y="4" width="112" height="112" rx="30" fill="url(#${id}-bg)"/>
+  <rect x="4.75" y="4.75" width="110.5" height="110.5" rx="29.25" fill="none" stroke="url(#${id}-rim)" stroke-opacity=".65" stroke-width="1.5"/>
+  <g transform="translate(60 60) scale(.9) translate(-60 -58)">${robotBody(id)}</g>`;
 }
 
 export const BEAR_SVG = `<svg class="bear" viewBox="0 0 120 120" aria-hidden="true">${framed('pk')}</svg>`;
+// Piraki without the tile (for big pictures, like the homepage orbit).
+export const ROBOT_SVG = `<svg class="bear robot" viewBox="0 0 120 120" aria-hidden="true">${robotBody('pk')}</svg>`;
 
 // A stand-alone copy (with its own colors) for small icons and the browser tab.
 export const BEAR_STANDALONE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs>${defsBody('s')}</defs>${framed('s')}</svg>`;
@@ -139,9 +134,9 @@ const ANSWERS = {
     fa: 'سلام! من پیرکی هستم. کد بنویس، اجرا را بزن، و من در اشتباه‌ها کمکت می‌کنم. می‌توانی چیزهایی مثل «کدم را توضیح بده» هم از من بپرسی.',
   },
   who: {
-    en: "I am Piraki, Boolani's panda. Boolani was made by Javad Sediqi. I live right here in your browser, so I work even without internet. I find mistakes, explain them simply, and help you learn.",
-    tr: "Ben Piraki, Boolani'nin pandasıyım. Boolani'yi Javad Sediqi yaptı. Tam burada, tarayıcında yaşıyorum; internet olmadan bile çalışırım. Hataları bulur, basitçe açıklar ve öğrenmene yardım ederim.",
-    fa: 'من پیرکی هستم، پاندای Boolani. Boolani را جواد صدیقی ساخته است. همین‌جا در مرورگرت زندگی می‌کنم، پس حتی بدون اینترنت هم کار می‌کنم. اشتباه‌ها را پیدا می‌کنم، ساده توضیح می‌دهم و کمکت می‌کنم یاد بگیری.',
+    en: "I am Piraki, Boolani's robot. Boolani was made by Javad Sediqi. I live right here in your browser, so I work even without internet. I find mistakes, explain them simply, and help you learn.",
+    tr: "Ben Piraki, Boolani'nin robotuyum. Boolani'yi Javad Sediqi yaptı. Tam burada, tarayıcında yaşıyorum; internet olmadan bile çalışırım. Hataları bulur, basitçe açıklar ve öğrenmene yardım ederim.",
+    fa: 'من پیرکی هستم، ربات Boolani. Boolani را جواد صدیقی ساخته است. همین‌جا در مرورگرت زندگی می‌کنم، پس حتی بدون اینترنت هم کار می‌کنم. اشتباه‌ها را پیدا می‌کنم، ساده توضیح می‌دهم و کمکت می‌کنم یاد بگیری.',
   },
   thanks: {
     en: 'Anytime! Keep going, you are doing great 💪',
@@ -219,19 +214,18 @@ const ANSWERS = {
     fa: 'الان هیچ اشتباهی نمی‌بینم 🎉 اجرا را بزن ببینیم چه می‌شود!',
   },
   unknown: {
-    en: 'Hmm, I am a small offline panda and I did not understand that. I can explain your code, your mistakes, and how Boolani works. Try a button below!',
-    tr: "Hmm, ben küçük, çevrimdışı bir pandayım ve bunu anlayamadım. Kodunu, hatalarını ve Boolani'nin nasıl çalıştığını açıklayabilirim. Aşağıdaki bir düğmeyi dene!",
-    fa: 'هوم، من یک پاندای کوچولوی آفلاین هستم و این را نفهمیدم می‌توانم کدت، اشتباه‌هایت و طرز کار Boolani را توضیح بدهم. یکی از دکمه‌های پایین را امتحان کن!',
+    en: 'Hmm, I am a small offline robot and I did not understand that. I can explain your code, your mistakes, and how Boolani works. Try a button below!',
+    tr: "Hmm, ben küçük, çevrimdışı bir robotum ve bunu anlayamadım. Kodunu, hatalarını ve Boolani'nin nasıl çalıştığını açıklayabilirim. Aşağıdaki bir düğmeyi dene!",
+    fa: 'هوم، من یک ربات کوچک آفلاین هستم و این را نفهمیدم می‌توانم کدت، اشتباه‌هایت و طرز کار Boolani را توضیح بدهم. یکی از دکمه‌های پایین را امتحان کن!',
   },
 };
 
 const CHIPS = [
-  { intent: 'explain-code', en: 'Explain my code', tr: 'Kodumu açıkla', fa: 'کدم را توضیح بده' },
-  { intent: 'mistakes', en: 'My mistakes', tr: 'Hatalarım', fa: 'اشتباه‌هایم' },
-  { intent: 'input', en: 'How do I ask for input?', tr: 'Nasıl girdi alırım?', fa: 'چطور ورودی بگیرم؟' },
-  { intent: 'loop', en: 'Loops', tr: 'Döngüler', fa: 'حلقه‌ها' },
-  { intent: 'ui-lang', en: 'Change language', tr: 'Dili değiştir', fa: 'تغییر زبان' },
-];
+  { intent: 'explain-code', ico: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>', en: 'Explain this code', tr: 'Bu kodu açıkla', fa: 'این کد را توضیح بده' },
+  { intent: 'mistakes', ico: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', en: 'Check for errors', tr: 'Hataları kontrol et', fa: 'بررسی خطاها' },
+  { intent: 'input', ico: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', en: 'How do I get input?', tr: 'Nasıl girdi alırım?', fa: 'چطور ورودی بگیرم؟' },
+  { intent: 'loop', ico: '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>', en: 'Show a loop example', tr: 'Döngü örneği göster', fa: 'یک مثال حلقه نشان بده' },
+]
 
 const LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', csharp: 'C#', java: 'Java' };
 
@@ -309,8 +303,10 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     <header class="boo-head">
       <div class="boo-avatar">${BEAR_SVG}</div>
       <div><div class="boo-name"></div><div class="boo-sub"></div></div>
+      <button class="icon-btn boo-min" aria-label="minimize">–</button>
       <button class="icon-btn boo-close" aria-label="close">✕</button>
     </header>
+    <div class="boo-hero" aria-hidden="true"><div class="boo-hero-bot">${ROBOT_SVG}</div><div class="boo-hero-pad"></div><div class="boo-hello"></div></div>
     <div class="boo-msgs"></div>
     <div class="boo-chips"></div>
     <form class="boo-form"><input class="boo-text" autocomplete="off"><button class="boo-send" type="submit">➤</button></form>`;
@@ -336,8 +332,15 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     panel.classList.remove('open');
     fab.classList.remove('active');
   }
-  fab.onclick = () => (isOpen ? close() : open());
+  // On a big screen, in the code editor, Piraki sits in its own column (docked) instead of floating.
+  const ideEl = () => root.closest('#ide');
+  fab.onclick = () => {
+    const ide = ideEl();
+    if (ide && ide.classList.contains('pk-min')) { ide.classList.remove('pk-min'); open(); return; }
+    isOpen ? close() : open();
+  };
   panel.querySelector('.boo-close').onclick = close;
+  panel.querySelector('.boo-min').onclick = () => { const ide = ideEl(); if (ide) ide.classList.add('pk-min'); close(); };
 
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -458,10 +461,12 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     panel.querySelector('.boo-name').textContent = t(ui, 'booName');
     panel.querySelector('.boo-sub').textContent = t(ui, 'booSub');
     input.placeholder = t(ui, 'askBoo');
-    chipsEl.innerHTML = CHIPS.map((c) => `<button data-intent="${c.intent}">${esc(c[ui] || c.en)}</button>`).join('');
+    panel.querySelector('.boo-hello').textContent = t(ui, 'booHello');
+    panel.classList.toggle('chatting', messages.length > 1);
+    chipsEl.innerHTML = CHIPS.map((c) => `<button data-intent="${c.intent}"><svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true">${c.ico}</svg>${esc(c[ui] || c.en)}</button>`).join('');
     msgsEl.innerHTML = messages
       .slice(-30)
-      .map((m) => {
+      .map((m, i) => {
         if (m.type === 'user') return `<div class="msg user" dir="auto">${esc(m.text)}</div>`;
         if (m.type === 'thinking') return `<div class="msg boo thinking"><div class="msg-av">${BEAR_SVG}</div><div class="msg-body" aria-label="Piraki is thinking"><i></i><i></i><i></i></div></div>`;
         let body = '';
@@ -476,7 +481,7 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
         else if (m.type === 'note') body = `<p>${esc(t(ui, m.key))}</p>`;
         if (m.lead) body = `<p class="lead">${esc(m.lead)}</p>` + body;
         if (m.follow) body += `<p class="follow">${esc(m.follow)}</p>`;
-        return `<div class="msg boo"><div class="msg-av">${BEAR_SVG}</div><div class="msg-body" dir="auto">${body}</div></div>`;
+        return `<div class="msg boo ${m.type === 'talk' && m.intent === 'hello' && i === 0 && messages.length <= 30 ? 'hello' : ''}"><div class="msg-av">${BEAR_SVG}</div><div class="msg-body" dir="auto">${body}</div></div>`;
       })
       .join('');
     // Show a mistake card from its top (so the Wrong/Right boxes are visible); otherwise scroll to the newest message.
@@ -500,8 +505,9 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     if (!b) return;
     if (b.dataset.intent) {
       if (busy) return;
-      messages.push({ type: 'user', text: b.textContent });
-      think(b.textContent, () => respond(b.dataset.intent, null, true));
+      const label = b.textContent.trim();
+      messages.push({ type: 'user', text: label });
+      think(label, () => respond(b.dataset.intent, null, true));
     } else if (b.dataset.nav !== undefined) {
       showProblem(+b.dataset.nav);
     } else if (b.dataset.reveal !== undefined) {

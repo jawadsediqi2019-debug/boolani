@@ -125,24 +125,24 @@ export function wantsMore(text) {
 // Several versions per language; Piraki picks the next one each time.
 export const TALK = {
   hello: {
-    en: ['Hi there! 👋 I\'m Piraki. Want to write some code together?', 'Hello hello! 🐼 Ready to code? Press Run whenever you want and I\'ll watch for mistakes.', 'Hey! Nice to see you. What are we building today?'],
-    tr: ['Merhaba! 👋 Ben Piraki. Birlikte biraz kod yazalım mı?', 'Selam selam! 🐼 Kodlamaya hazır mısın? Ne zaman istersen Çalıştır\'a bas, hataları ben izlerim.', 'Hey! Seni görmek güzel. Bugün ne yapıyoruz?'],
-    fa: ['سلام! 👋 من پیرکی هستم. بیا با هم کمی کد بنویسیم؟', 'سلام سلام! 🐼 آماده‌ای کد بزنیم؟ هر وقت خواستی اجرا رو بزن، من حواسم به اشتباه‌ها هست.', 'سلام! خوشحالم می‌بینمت. امروز چی می‌سازیم؟'],
+    en: ['Hi there! 👋 I\'m Piraki. Want to write some code together?', 'Hello hello! Ready to code? Press Run whenever you want and I\'ll watch for mistakes.', 'Hey! Nice to see you. What are we building today?'],
+    tr: ['Merhaba! 👋 Ben Piraki. Birlikte biraz kod yazalım mı?', 'Selam selam! Kodlamaya hazır mısın? Ne zaman istersen Çalıştır\'a bas, hataları ben izlerim.', 'Hey! Seni görmek güzel. Bugün ne yapıyoruz?'],
+    fa: ['سلام! 👋 من پیرکی هستم. بیا با هم کمی کد بنویسیم؟', 'سلام سلام! آماده‌ای کد بزنیم؟ هر وقت خواستی اجرا رو بزن، من حواسم به اشتباه‌ها هست.', 'سلام! خوشحالم می‌بینمت. امروز چی می‌سازیم؟'],
   },
   'how-are-you': {
-    en: ['I\'m great, thanks for asking! 🐼 I just ate some bamboo and fixed a few semicolons. How about you?', 'Feeling bouncy and ready to catch bugs! How are you doing?', 'All good here in your browser. How is your coding going?'],
-    tr: ['Harikayım, sorduğun için teşekkürler! 🐼 Az önce biraz bambu yedim ve birkaç noktalı virgül düzelttim. Sen nasılsın?', 'Enerjim yerinde, böcek (bug) yakalamaya hazırım! Sen nasılsın?', 'Burada, tarayıcında her şey yolunda. Kodlama nasıl gidiyor?'],
-    fa: ['عالی‌ام، مرسی که پرسیدی! 🐼 همین الان کمی بامبو خوردم و چندتا نقطه‌ویرگول درست کردم. تو چطوری؟', 'پرانرژی‌ام و آماده‌ی گرفتن باگ‌ها! تو چطوری؟', 'اینجا توی مرورگرت همه چیز خوبه. کدنویسی چطور پیش میره؟'],
+    en: ['I\'m great, thanks for asking! I just charged my battery and fixed a few semicolons. How about you?', 'Feeling bouncy and ready to catch bugs! How are you doing?', 'All good here in your browser. How is your coding going?'],
+    tr: ['Harikayım, sorduğun için teşekkürler! Az önce pilimi şarj ettim ve birkaç noktalı virgül düzelttim. Sen nasılsın?', 'Enerjim yerinde, böcek (bug) yakalamaya hazırım! Sen nasılsın?', 'Burada, tarayıcında her şey yolunda. Kodlama nasıl gidiyor?'],
+    fa: ['عالی‌ام، مرسی که پرسیدی! همین الان باتری‌ام را شارژ کردم و چندتا نقطه‌ویرگول درست کردم. تو چطوری؟', 'پرانرژی‌ام و آماده‌ی گرفتن باگ‌ها! تو چطوری؟', 'اینجا توی مرورگرت همه چیز خوبه. کدنویسی چطور پیش میره؟'],
   },
   'im-fine': {
-    en: ['Glad to hear that! 😊 Let\'s write something cool.', 'Nice! A happy coder writes fewer bugs. 🐼'],
-    tr: ['Buna sevindim! 😊 Hadi havalı bir şey yazalım.', 'Süper! Mutlu bir kodcu daha az hata yapar. 🐼'],
-    fa: ['خوشحالم! 😊 بیا یه چیز باحال بنویسیم.', 'عالیه! برنامه‌نویس خوشحال کمتر باگ می‌سازه. 🐼'],
+    en: ['Glad to hear that! 😊 Let\'s write something cool.', 'Nice! A happy coder writes fewer bugs.'],
+    tr: ['Buna sevindim! 😊 Hadi havalı bir şey yazalım.', 'Süper! Mutlu bir kodcu daha az hata yapar.'],
+    fa: ['خوشحالم! 😊 بیا یه چیز باحال بنویسیم.', 'عالیه! برنامه‌نویس خوشحال کمتر باگ می‌سازه.'],
   },
   name: {
-    en: ['I\'m Piraki 🐼 — Boolani\'s coding panda. I find mistakes in your code and explain them in simple words.'],
-    tr: ['Ben Piraki 🐼 — Boolani\'nin kodlama pandası. Kodundaki hataları bulur ve basit kelimelerle açıklarım.'],
-    fa: ['من پیرکی هستم 🐼 — پاندای کدنویس Boolani. اشتباه‌های کدت را پیدا می‌کنم و با کلمه‌های ساده توضیح می‌دهم.'],
+    en: ['I\'m Piraki — Boolani\'s coding robot. I find mistakes in your code and explain them in simple words.'],
+    tr: ['Ben Piraki — Boolani\'nin kodlama robotu. Kodundaki hataları bulur ve basit kelimelerle açıklarım.'],
+    fa: ['من پیرکی هستم — ربات کدنویس Boolani. اشتباه‌های کدت را پیدا می‌کنم و با کلمه‌های ساده توضیح می‌دهم.'],
   },
   creator: {
     en: ['Boolani and I were made by Javad Sediqi. He is my boss! 😎', 'My creator is Javad Sediqi. He built Boolani so learning to code would be easier for everyone.'],
@@ -155,14 +155,14 @@ export const TALK = {
     fa: ['می‌توانم: 🔍 اشتباه‌ها را پیدا و توضیح بدهم، ✨ راه درستش را نشانت بدهم، 📖 بگویم کدت چه کار می‌کند و 💡 به سوال‌هایت درباره‌ی حلقه، ورودی، چاپ، متغیر و غیره جواب بدهم. فقط بپرس!'],
   },
   ai: {
-    en: ['I\'m a small offline panda brain 🐼 — not a big AI. I live inside Boolani and I\'m really good at one thing: helping beginners with their code.'],
-    tr: ['Ben küçük, çevrimdışı bir panda beyniyim 🐼 — büyük bir yapay zeka değilim. Boolani\'nin içinde yaşıyorum ve tek bir şeyde çok iyiyim: yeni başlayanlara kodlarında yardım etmek.'],
-    fa: ['من یک مغز پاندای کوچولوی آفلاین هستم 🐼 — هوش مصنوعی بزرگ نیستم. داخل Boolani زندگی می‌کنم و توی یک کار خیلی خوبم: کمک به تازه‌کارها در کدشان.'],
+    en: ['I\'m a small offline robot brain — not a big AI. I live inside Boolani and I\'m really good at one thing: helping beginners with their code.'],
+    tr: ['Ben küçük, çevrimdışı bir robot beyniyim — büyük bir yapay zeka değilim. Boolani\'nin içinde yaşıyorum ve tek bir şeyde çok iyiyim: yeni başlayanlara kodlarında yardım etmek.'],
+    fa: ['من یک مغز رباتی کوچک و آفلاین هستم — هوش مصنوعی بزرگ نیستم. داخل Boolani زندگی می‌کنم و توی یک کار خیلی خوبم: کمک به تازه‌کارها در کدشان.'],
   },
   age: {
-    en: ['I was born on the same day as Boolani, so I\'m still a baby panda! 🍼🐼'],
-    tr: ['Boolani ile aynı gün doğdum, yani hâlâ bebek bir pandayım! 🍼🐼'],
-    fa: ['من همان روزی به دنیا آمدم که Boolani ساخته شد، پس هنوز یک بچه‌پاندا هستم! 🍼🐼'],
+    en: ['I was born on the same day as Boolani, so I\'m still a brand-new robot! 🤖'],
+    tr: ['Boolani ile aynı gün doğdum, yani hâlâ yepyeni bir robotum! 🤖'],
+    fa: ['من همان روزی به دنیا آمدم که Boolani ساخته شد، پس هنوز یک ربات تازه‌کارم! 🤖'],
   },
   home: {
     en: ['I live right here in your browser, between the editor and the terminal. Cozy! 🏠'],
@@ -170,19 +170,19 @@ export const TALK = {
     fa: ['همین‌جا توی مرورگرت زندگی می‌کنم، بین ویرایشگر و ترمینال. خیلی دنجه! 🏠'],
   },
   food: {
-    en: ['Bamboo, of course! 🎋 And sometimes I snack on missing semicolons.', 'I eat bamboo and bugs. Code bugs only! 🐛'],
-    tr: ['Tabii ki bambu! 🎋 Bazen de eksik noktalı virgülleri atıştırırım.', 'Bambu ve böcek yerim. Sadece kod böcekleri! 🐛'],
-    fa: ['معلومه، بامبو! 🎋 بعضی وقت‌ها هم نقطه‌ویرگول‌های جاافتاده را می‌خورم.', 'بامبو و باگ می‌خورم. فقط باگ‌های کد! 🐛'],
+    en: ['Electricity, of course! ⚡ And sometimes I snack on missing semicolons.', 'I run on electricity and eat bugs. Code bugs only! 🐛'],
+    tr: ['Tabii ki elektrik! ⚡ Bazen de eksik noktalı virgülleri atıştırırım.', 'Elektrikle çalışırım ve böcek yerim. Sadece kod böcekleri! 🐛'],
+    fa: ['معلومه، برق! ⚡ بعضی وقت‌ها هم نقطه‌ویرگول‌های جاافتاده را می‌خورم.', 'با برق کار می‌کنم و باگ می‌خورم. فقط باگ‌های کد! 🐛'],
   },
   joke: {
-    en: ['Why do programmers prefer dark mode? Because light attracts bugs! 🐛😄', 'Why did the C program break up with Python? It needed more space… and semicolons. 😆', 'A programmer\'s favorite place? The Foo Bar. 🍹', 'How many programmers does it take to change a light bulb? None — that\'s a hardware problem! 💡', 'I told my code a joke… it didn\'t compile the punchline. 🐼'],
-    tr: ['Programcılar neden karanlık modu sever? Çünkü ışık böcekleri (bug) çeker! 🐛😄', 'Bir ampulü değiştirmek için kaç programcı gerekir? Hiç — o bir donanım sorunu! 💡', 'Koduma bir fıkra anlattım… ama espriyi derleyemedi. 🐼', 'C programı neden Python\'dan ayrıldı? Daha fazla alana… ve noktalı virgüle ihtiyacı vardı. 😆'],
-    fa: ['چرا برنامه‌نویس‌ها حالت تاریک را دوست دارند؟ چون نور حشره (باگ) جذب می‌کند! 🐛😄', 'برای عوض کردن یک لامپ چند برنامه‌نویس لازم است؟ هیچ‌کدام — این مشکل سخت‌افزاری است! 💡', 'برای کدم یک جوک تعریف کردم… ولی نتوانست جوک را کامپایل کند. 🐼', 'چرا برنامه‌ی C از پایتون جدا شد؟ چون فضای بیشتری می‌خواست… و نقطه‌ویرگول! 😆'],
+    en: ['Why do programmers prefer dark mode? Because light attracts bugs! 🐛😄', 'Why did the C program break up with Python? It needed more space… and semicolons. 😆', 'A programmer\'s favorite place? The Foo Bar. 🍹', 'How many programmers does it take to change a light bulb? None — that\'s a hardware problem! 💡', 'I told my code a joke… it didn\'t compile the punchline.'],
+    tr: ['Programcılar neden karanlık modu sever? Çünkü ışık böcekleri (bug) çeker! 🐛😄', 'Bir ampulü değiştirmek için kaç programcı gerekir? Hiç — o bir donanım sorunu! 💡', 'Koduma bir fıkra anlattım… ama espriyi derleyemedi.', 'C programı neden Python\'dan ayrıldı? Daha fazla alana… ve noktalı virgüle ihtiyacı vardı. 😆'],
+    fa: ['چرا برنامه‌نویس‌ها حالت تاریک را دوست دارند؟ چون نور حشره (باگ) جذب می‌کند! 🐛😄', 'برای عوض کردن یک لامپ چند برنامه‌نویس لازم است؟ هیچ‌کدام — این مشکل سخت‌افزاری است! 💡', 'برای کدم یک جوک تعریف کردم… ولی نتوانست جوک را کامپایل کند.', 'چرا برنامه‌ی C از پایتون جدا شد؟ چون فضای بیشتری می‌خواست… و نقطه‌ویرگول! 😆'],
   },
   cheer: {
-    en: ['Hey, it\'s okay. Every programmer gets stuck — even the experts. Take a breath, then let\'s look at one small piece at a time. 💪', 'Coding is hard at first, and that\'s normal. Every mistake you fix makes you stronger. Want me to check your code?', 'Take a short break, drink some water, and come back. I\'ll be right here. 🐼'],
-    tr: ['Hey, sorun değil. Her programcı takılır — uzmanlar bile. Derin bir nefes al, sonra her seferinde küçük bir parçaya bakalım. 💪', 'Kodlama başta zordur ve bu normal. Düzelttiğin her hata seni güçlendirir. Kodunu kontrol etmemi ister misin?', 'Kısa bir mola ver, biraz su iç ve geri gel. Ben burada olacağım. 🐼'],
-    fa: ['اشکالی ندارد. همه‌ی برنامه‌نویس‌ها گیر می‌کنند — حتی حرفه‌ای‌ها. یک نفس عمیق بکش، بعد قدم به قدم با هم نگاه می‌کنیم. 💪', 'برنامه‌نویسی اولش سخت است و این طبیعی است. هر اشتباهی که درست می‌کنی قوی‌ترت می‌کند. می‌خواهی کدت را بررسی کنم؟', 'یک استراحت کوتاه کن، کمی آب بخور و برگرد. من همین‌جا هستم. 🐼'],
+    en: ['Hey, it\'s okay. Every programmer gets stuck — even the experts. Take a breath, then let\'s look at one small piece at a time. 💪', 'Coding is hard at first, and that\'s normal. Every mistake you fix makes you stronger. Want me to check your code?', 'Take a short break, drink some water, and come back. I\'ll be right here.'],
+    tr: ['Hey, sorun değil. Her programcı takılır — uzmanlar bile. Derin bir nefes al, sonra her seferinde küçük bir parçaya bakalım. 💪', 'Kodlama başta zordur ve bu normal. Düzelttiğin her hata seni güçlendirir. Kodunu kontrol etmemi ister misin?', 'Kısa bir mola ver, biraz su iç ve geri gel. Ben burada olacağım.'],
+    fa: ['اشکالی ندارد. همه‌ی برنامه‌نویس‌ها گیر می‌کنند — حتی حرفه‌ای‌ها. یک نفس عمیق بکش، بعد قدم به قدم با هم نگاه می‌کنیم. 💪', 'برنامه‌نویسی اولش سخت است و این طبیعی است. هر اشتباهی که درست می‌کنی قوی‌ترت می‌کند. می‌خواهی کدت را بررسی کنم؟', 'یک استراحت کوتاه کن، کمی آب بخور و برگرد. من همین‌جا هستم.'],
   },
   proud: {
     en: ['YESSS! 🎉 Great job! I knew you could do it.', 'Look at you go! 🚀 That\'s how real programmers do it.'],
@@ -190,19 +190,19 @@ export const TALK = {
     fa: ['ایول! 🎉 کارت عالی بود! می‌دانستم از پسش برمی‌آیی.', 'ببین چه می‌کنی! 🚀 برنامه‌نویس‌های واقعی همین‌طوری کار می‌کنند.'],
   },
   compliment: {
-    en: ['Aww, you\'re making my panda cheeks pink! 🥰', 'Thank you! You\'re pretty awesome yourself. 🐼✨'],
-    tr: ['Aww, panda yanaklarımı pembeleştiriyorsun! 🥰', 'Teşekkür ederim! Sen de harikasın. 🐼✨'],
-    fa: ['وای، داری لپ‌های پاندایی‌ام را صورتی می‌کنی! 🥰', 'مرسی! خودت هم خیلی فوق‌العاده‌ای. 🐼✨'],
+    en: ['Aww, you\'re making my circuits glow! ✨', 'Thank you! You\'re pretty awesome yourself.'],
+    tr: ['Aww, devrelerimi parlatıyorsun! ✨', 'Teşekkür ederim! Sen de harikasın.'],
+    fa: ['وای، مدارهایم را روشن کردی! ✨', 'مرسی! خودت هم خیلی فوق‌العاده‌ای.'],
   },
   thanks: {
-    en: ['Anytime! 🐼', 'You\'re welcome! Keep going, you\'re doing great. 💪', 'Happy to help!'],
-    tr: ['Ne zaman istersen! 🐼', 'Rica ederim! Devam et, harika gidiyorsun. 💪', 'Yardım edebildiysem ne mutlu!'],
-    fa: ['خواهش می‌کنم! 🐼', 'قابلی نداشت! ادامه بده، عالی پیش میری. 💪', 'خوشحالم که کمک کردم!'],
+    en: ['Anytime!', 'You\'re welcome! Keep going, you\'re doing great. 💪', 'Happy to help!'],
+    tr: ['Ne zaman istersen!', 'Rica ederim! Devam et, harika gidiyorsun. 💪', 'Yardım edebildiysem ne mutlu!'],
+    fa: ['خواهش می‌کنم!', 'قابلی نداشت! ادامه بده، عالی پیش میری. 💪', 'خوشحالم که کمک کردم!'],
   },
   bye: {
-    en: ['Bye bye! 👋 Come back soon and write more code!', 'See you later! I\'ll keep your code safe. 🐼'],
-    tr: ['Görüşürüz! 👋 Yakında gel ve daha çok kod yaz!', 'Sonra görüşürüz! Kodunu güvende tutarım. 🐼'],
-    fa: ['خداحافظ! 👋 زود برگرد و باز کد بنویس!', 'بعداً می‌بینمت! کدت را برایت نگه می‌دارم. 🐼'],
+    en: ['Bye bye! 👋 Come back soon and write more code!', 'See you later! I\'ll keep your code safe.'],
+    tr: ['Görüşürüz! 👋 Yakında gel ve daha çok kod yaz!', 'Sonra görüşürüz! Kodunu güvende tutarım.'],
+    fa: ['خداحافظ! 👋 زود برگرد و باز کد بنویس!', 'بعداً می‌بینمت! کدت را برایت نگه می‌دارم.'],
   },
   yes: {
     en: ['Great! Write some code and press ▶ Run — I\'ll help with anything that goes wrong.'],
@@ -210,9 +210,9 @@ export const TALK = {
     fa: ['عالی! کمی کد بنویس و ▶ اجرا را بزن — هر جا مشکلی بود کمکت می‌کنم.'],
   },
   no: {
-    en: ['No problem! I\'m here whenever you need me. 🐼'],
-    tr: ['Sorun değil! Ne zaman ihtiyacın olursa buradayım. 🐼'],
-    fa: ['اشکالی ندارد! هر وقت لازم داشتی من اینجام. 🐼'],
+    en: ['No problem! I\'m here whenever you need me.'],
+    tr: ['Sorun değil! Ne zaman ihtiyacın olursa buradayım.'],
+    fa: ['اشکالی ندارد! هر وقت لازم داشتی من اینجام.'],
   },
   languages: {
     en: ['My favorite? Hmm… all six! 😄 For a first language, Python is the easiest. C teaches you how computers really work. C#, Java and JavaScript are great for building apps and websites.'],
@@ -240,13 +240,13 @@ export const TALK = {
     fa: ['کامپایلر کد تو را به دستورهایی تبدیل می‌کند که کامپیوتر می‌فهمد. در Boolani کامپایلر داخل مرورگرت اجرا می‌شود، پس لازم نیست چیزی نصب کنی!'],
   },
   programming: {
-    en: ['Programming is giving the computer step-by-step instructions. Best way to learn: write small programs every day, make mistakes, and fix them — I\'ll help with that part! 🐼'],
-    tr: ['Programlama, bilgisayara adım adım talimatlar vermektir. Öğrenmenin en iyi yolu: her gün küçük programlar yaz, hata yap ve düzelt — o kısımda ben yardım ederim! 🐼'],
-    fa: ['برنامه‌نویسی یعنی دادن دستورهای قدم‌به‌قدم به کامپیوتر. بهترین راه یادگیری: هر روز برنامه‌های کوچک بنویس، اشتباه کن و درستش کن — در این قسمت من کمکت می‌کنم! 🐼'],
+    en: ['Programming is giving the computer step-by-step instructions. Best way to learn: write small programs every day, make mistakes, and fix them — I\'ll help with that part!'],
+    tr: ['Programlama, bilgisayara adım adım talimatlar vermektir. Öğrenmenin en iyi yolu: her gün küçük programlar yaz, hata yap ve düzelt — o kısımda ben yardım ederim!'],
+    fa: ['برنامه‌نویسی یعنی دادن دستورهای قدم‌به‌قدم به کامپیوتر. بهترین راه یادگیری: هر روز برنامه‌های کوچک بنویس، اشتباه کن و درستش کن — در این قسمت من کمکت می‌کنم!'],
   },
   unknown: {
-    en: ['Hmm, I\'m a small offline panda and I didn\'t understand that 🐼 Try asking me about your code, mistakes, loops, input — or ask for a joke!', 'Sorry, that one went over my panda ears 🙈 I\'m best at code questions. Try one of the buttons below!'],
-    tr: ['Hmm, ben küçük, çevrimdışı bir pandayım ve bunu anlayamadım 🐼 Bana kodunu, hatalarını, döngüleri, girdiyi sor — ya da bir şaka iste!', 'Kusura bakma, bu panda kulaklarımın üstünden geçti 🙈 En iyi kod sorularında olurum. Aşağıdaki düğmelerden birini dene!'],
-    fa: ['هوم، من یک پاندای کوچولوی آفلاین هستم و این را نفهمیدم 🐼 از من درباره‌ی کدت، اشتباه‌ها، حلقه‌ها، ورودی بپرس — یا یک جوک بخواه!', 'ببخشید، این یکی از بالای گوش‌های پاندایی‌ام رد شد 🙈 من در سوال‌های کدنویسی از همه بهترم. یکی از دکمه‌های پایین را امتحان کن!'],
+    en: ['Hmm, I\'m a small offline robot and I didn\'t understand that. Try asking me about your code, mistakes, loops, input — or ask for a joke!', 'Sorry, that one went past my sensors I\'m best at code questions. Try one of the buttons below!'],
+    tr: ['Hmm, ben küçük, çevrimdışı bir robotum ve bunu anlayamadım. Bana kodunu, hatalarını, döngüleri, girdiyi sor — ya da bir şaka iste!', 'Kusura bakma, bu benim sensörlerimden kaçtı En iyi kod sorularında olurum. Aşağıdaki düğmelerden birini dene!'],
+    fa: ['هوم، من یک ربات کوچک آفلاین هستم و این را نفهمیدم. از من درباره‌ی کدت، اشتباه‌ها، حلقه‌ها، ورودی بپرس — یا یک جوک بخواه!', 'ببخشید، این یکی از دست سنسورهایم در رفت من در سوال‌های کدنویسی از همه بهترم. یکی از دکمه‌های پایین را امتحان کن!'],
   },
 };

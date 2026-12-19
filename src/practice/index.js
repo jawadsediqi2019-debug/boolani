@@ -1,5 +1,6 @@
 // Code Practice — the lesson list (its own screen) and the lesson panel next to the editor.
 import './practice.css';
+import { LANGUAGES } from '../templates.js';
 import { PRACTICE, PRACTICE_PARTS, TIPS } from './lessons.js';
 import { codeFor, snippet } from './gen.js';
 import { runOnce, compare, whyDifferent, checkMust } from './check.js';
@@ -69,7 +70,7 @@ export function rememberCode(lang, id, code) { saveLesson(lang, id, { code }); }
 // =====================================================================
 // The lesson list screen: /practice
 // =====================================================================
-export function renderHub(el, { logoHtml, lang }) {
+export function renderHub(el, { logoHtml, searchHtml, lang }) {
   const total = (l) => PRACTICE.reduce((n, x) => n + x.steps.length, 0) && PRACTICE.reduce((n, x) => n + Math.min(doneSteps(l, x.id), x.steps.length), 0);
   const all = PRACTICE.reduce((n, x) => n + x.steps.length, 0);
   const finished = PRACTICE.filter((x) => doneSteps(lang, x.id) >= x.steps.length).length;
@@ -77,34 +78,36 @@ export function renderHub(el, { logoHtml, lang }) {
   el.innerHTML = `
     <header class="topbar learn-bar">
       ${logoHtml}
-      <span class="pr-crumb">Code Practice</span>
+      <nav class="crumbs"><span>Learn Coding</span></nav>
       <div class="spacer"></div>
+      ${searchHtml || ''}
       <div class="ui-switch"></div>
     </header>
     <main class="pr-hub" dir="ltr">
       <div class="pr-hero">
         <div>
-          <h1>Code <span class="grad">Practice</span></h1>
+          <h1>Learn <span class="grad">Coding</span></h1>
           <p>Build real programs step by step. You write the code — Piraki shows an example, checks your program with tests and helps when something is wrong.</p>
         </div>
-        <a class="pr-continue" href="/practice/${lang}/${next.id}"><span>${next.icon}</span><span><small>${doneSteps(lang, next.id) ? 'Continue' : 'Start with'}</small><b>${esc(next.title)}</b></span><span class="arrow">→</span></a>
+        <a class="pr-continue" href="/practice/${lang}/${next.id}"><span class="pc-play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></span><span><small>${doneSteps(lang, next.id) ? 'Continue' : 'Start with'}</small><b>${esc(next.title)}</b></span><span class="arrow">→</span></a>
       </div>
       <div class="pr-langs">
         ${ORDER.map((l) => {
           const pct = Math.round((100 * total(l)) / all);
-          return `<button class="pr-lang ${l === lang ? 'on' : ''}" data-plang="${l}"><b>${NAMES[l]}</b><span class="pr-mini"><i style="width:${pct}%"></i></span></button>`;
+          const L = LANGUAGES.find((x) => x.id === l);
+          return `<button class="pr-lang ${l === lang ? 'on' : ''}" data-plang="${l}"><span class="lx ${L.badge.length > 2 ? 'long' : ''}" style="--g:${L.glow}">${L.badge}</span><b>${NAMES[l]}</b></button>`;
         }).join('')}
       </div>
-      <div class="pr-sum"><b>${finished}</b> of ${PRACTICE.length} lessons finished in ${NAMES[lang]}</div>
+      <div class="pr-sum">${PRACTICE.length} lessons · ${PRACTICE_PARTS.length} parts · every step checked by Piraki</div>
       ${PRACTICE_PARTS.map((part) => `
         <section class="pr-part">
-          <h2><span>${part.icon}</span>${part.title}</h2>
+          <h2><span>${PRACTICE_PARTS.indexOf(part) + 1}</span>${part.title}</h2>
           <div class="pr-grid">
             ${PRACTICE.filter((x) => x.part === part.id).map((x) => {
               const d = Math.min(doneSteps(lang, x.id), x.steps.length);
               const n = PRACTICE.indexOf(x) + 1;
               return `<a class="pr-card ${d >= x.steps.length ? 'done' : d ? 'started' : ''}" href="/practice/${lang}/${x.id}">
-                <span class="pr-ico">${x.icon}</span>
+                <span class="pr-ico">${String(n).padStart(2, '0')}</span>
                 <span class="pr-txt"><small>Lesson ${n}</small><b>${esc(x.title)}</b><em>${esc(x.about)}</em></span>
                 <span class="pr-steps">${x.steps.map((_, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</span>
                 ${d >= x.steps.length ? '<span class="pr-tick">✓</span>' : ''}
@@ -199,7 +202,7 @@ export function createPanel(el, ctx) {
     if (view === 0) {
       el.innerHTML = `${header()}
         <div class="pp-body">
-          <h2 class="pp-goal-t">🎯 The goal</h2>
+          <h2 class="pp-goal-t">The goal</h2>
           <p class="pp-p">${fill(lesson.goal, lang)}</p>
           <div class="pp-howto">
             <div><span>📖</span><b>Read</b><small>a short example</small></div>

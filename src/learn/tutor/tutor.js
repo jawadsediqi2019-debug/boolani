@@ -207,9 +207,9 @@ export function createTutor(host, { getContext, bear }) {
     if (quiz && /^[a-d]$/i.test(raw.trim())) return;
     quiz = quiz && RX.quiz.test(text) ? null : quiz;
 
-    if (RX.greet.test(text) && text.split(' ').length <= 4) { pk(`<p>${rand(['Hey there! 😊', 'Hi! Nice to see you.', 'Hello!'])} What would you like to understand better? I'm all ears. 🐼</p>`); chips = defaultChips(ctx, lessonTopic(ctx)); return; }
-    if (RX.thanks.test(text) && text.split(' ').length <= 6) { pk(`<p>${rand(['You\'re welcome! 😊', 'Anytime!', 'Happy to help! 🐼'])} ${rand(['You\'re doing great — keep going.', 'Ask me again whenever something is unclear.', 'Learning step by step is the right way.'])}</p>`); return; }
-    if (RX.who.test(text)) { pk('<p>I\'m Piraki, Boolani\'s panda helper 🐼. I live inside your browser, so I work without internet. I know everything in these courses, I can solve exercises step by step, and I never get tired of explaining things again.</p>'); return; }
+    if (RX.greet.test(text) && text.split(' ').length <= 4) { pk(`<p>${rand(['Hey there! 😊', 'Hi! Nice to see you.', 'Hello!'])} What would you like to understand better? I'm all ears.</p>`); chips = defaultChips(ctx, lessonTopic(ctx)); return; }
+    if (RX.thanks.test(text) && text.split(' ').length <= 6) { pk(`<p>${rand(['You\'re welcome! 😊', 'Anytime!', 'Happy to help!'])} ${rand(['You\'re doing great — keep going.', 'Ask me again whenever something is unclear.', 'Learning step by step is the right way.'])}</p>`); return; }
+    if (RX.who.test(text)) { pk('<p>I\'m Piraki, Boolani\'s robot helper. I live inside your browser, so I work without internet. I know everything in these courses, I can solve exercises step by step, and I never get tired of explaining things again.</p>'); return; }
     if (RX.help.test(text) && text.split(' ').length <= 5) { pk(`<p>Of course! 😊 What are you stuck on? Tell me the word, the step, or paste an exercise — I'll go through it with you slowly.</p>`); chips = defaultChips(ctx, lessonTopic(ctx)); return; }
     if (RX.bye.test(text)) { pk('<p>Bye! Good luck with your studies — you\'ve got this! 💪</p>'); return; }
 

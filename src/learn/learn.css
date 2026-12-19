@@ -114,7 +114,7 @@ svg.fc { font-family: var(--ui-font); }
 @keyframes fcPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 .fc-shape { fill: #111427; stroke-width: 2.2; transition: stroke .3s, fill .3s, filter .3s; }
 .s-terminal .fc-shape { stroke: #3dffa8; fill: rgba(61,255,168,.08); }
-.s-io .fc-shape { stroke: #00e0ff; fill: rgba(0,224,255,.08); }
+.s-io .fc-shape { stroke: #7aa2ff; fill: rgba(0,224,255,.08); }
 .s-process .fc-shape { stroke: #9b84ff; fill: rgba(124,92,255,.1); }
 .s-decision .fc-shape { stroke: #ffc24d; fill: rgba(255,194,77,.08); }
 .s-connector .fc-shape { stroke: #ff7ac6; fill: rgba(255,122,198,.08); }
@@ -130,7 +130,7 @@ svg.fc { font-family: var(--ui-font); }
 .fc-label { fill: #ffd77a; font-size: 12.5px; font-weight: 700; }
 svg.fc.has-focus .fc-node.on:not(.focus):not(.bad):not(.good) { opacity: .45; }
 .fc-node.focus .fc-shape { filter: drop-shadow(0 0 10px currentColor); stroke-width: 3; }
-.s-terminal.focus { color: #3dffa8; } .s-io.focus { color: #00e0ff; } .s-process.focus, .s-predefined.focus { color: #9b84ff; } .s-decision.focus { color: #ffc24d; }
+.s-terminal.focus { color: #3dffa8; } .s-io.focus { color: #7aa2ff; } .s-process.focus, .s-predefined.focus { color: #9b84ff; } .s-decision.focus { color: #ffc24d; }
 .fc-node.focus { animation: fcPulse 1.6s ease-in-out infinite; }
 @keyframes fcPulse { 50% { filter: brightness(1.35); } }
 .fc-node.bad .fc-shape { stroke: var(--err); fill: rgba(255,77,109,.14); filter: drop-shadow(0 0 10px rgba(255,77,109,.8)); }
@@ -138,8 +138,8 @@ svg.fc.has-focus .fc-node.on:not(.focus):not(.bad):not(.good) { opacity: .45; }
 @keyframes fcShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .fc-node.good .fc-shape { stroke: var(--ok); fill: rgba(61,255,168,.14); filter: drop-shadow(0 0 10px rgba(61,255,168,.7)); }
 .fc-node.visited .fc-shape { fill: rgba(0,224,255,.12); }
-.fc-node.active .fc-shape { stroke: #fff; fill: rgba(0,224,255,.3); filter: drop-shadow(0 0 14px #00e0ff); stroke-width: 3; }
-.fc-token { fill: #fff; filter: drop-shadow(0 0 6px #00e0ff) drop-shadow(0 0 12px #00e0ff); }
+.fc-node.active .fc-shape { stroke: #fff; fill: rgba(0,224,255,.3); filter: drop-shadow(0 0 14px #7aa2ff); stroke-width: 3; }
+.fc-token { fill: #fff; filter: drop-shadow(0 0 6px #7aa2ff) drop-shadow(0 0 12px #7aa2ff); }
 svg.fc.compact .fc-text { font-size: 14px; }
 
 /* run panel */

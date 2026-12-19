@@ -279,41 +279,43 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
 
   // ---------------------------------------------------------------- hub
   function progressOf(list) { const n = list.filter((l) => st.done.has(l.id)).length; return { n, total: list.length, pct: Math.round((n / list.length) * 100) }; }
+  // little pictures of each course (the same as on the homepage)
+  const VIS = {
+    hardware: '<div class="h-vis bits" aria-hidden="true"><b>1</b><i>0</i><b>1</b><b>1</b><i>0</i><i>0</i><b>1</b><i>0</i><em>= 178</em></div>',
+    flowchart: '<div class="h-vis" aria-hidden="true"><svg viewBox="0 0 250 70" fill="none"><rect x="4" y="22" width="56" height="26" rx="13"/><text x="32" y="39">start</text><path class="ln" d="M60 35h22"/><path class="hd" d="M82 35l4-3v6z"/><path d="M118 10l30 25-30 25-30-25z"/><text x="118" y="39">x&gt;5?</text><path class="ln" d="M148 35h22"/><path class="hd" d="M170 35l4-3v6z"/><rect x="176" y="20" width="68" height="30" rx="3"/><text x="210" y="39">print x</text></svg></div>',
+    pseudocode: '<div class="h-vis code" aria-hidden="true"><span class="k">WHILE</span> x &lt; 10<br>&nbsp;&nbsp;&nbsp;x ← x + 1<br><span class="k">END WHILE</span><i class="cur"></i></div>',
+  };
+  const CC_GLYPH = {"cc-convert": "2→16", "cc-math": "+−×", "cc-comp": "1'C", "cc-gates": "AND", "cc-bool": "A·B", "cc-kmap": "K", "cc-adders": "Σ"};
+  const COURSE_NO = { hardware: '01', flowchart: '02', pseudocode: '03' };
+  const COURSE_TAGS = { hardware: ['Binary', 'Conversions', 'Logic gates', 'K-maps'], flowchart: ['Shapes', 'Decisions', 'Loops', 'Exam questions'], pseudocode: ['Rules', 'IF', 'WHILE / FOR', 'Classic examples'] };
   function hub() {
     st.view = 'hub'; renderCw();
     setCrumbs([{ text: t('learn') }]);
-    const pf = progressOf(FLOW_LESSONS), pp = progressOf(PSEUDO_LESSONS);
     const mins = (list) => list.reduce((a, l) => a + l.mins, 0);
+    const card = (id, key, list, ico) => `
+          <a class="lc-card c-${id}" href="/learn/${id}">
+            ${VIS[id]}
+            <div class="lc-body">
+              <div class="lc-top"><span class="lc-ico">${ico}</span><small>COURSE ${COURSE_NO[id]}</small></div>
+              <b>${t(key)}</b>
+              <p>${t(key + 'Desc')}</p>
+              <div class="lc-tags">${COURSE_TAGS[id].map((x) => `<span>${x}</span>`).join('')}</div>
+              <div class="lc-foot"><span>${list.length} ${t('lessons')} · ~${mins(list)} ${t('min')}</span><span class="lc-go">Start course <i>→</i></span></div>
+            </div>
+          </a>`;
     main.innerHTML = `
       <div class="hub">
         <div class="hub-head">
-          <div class="hub-bear">${bear}<div class="bubble"><b>${t('hubBubble')}</b></div></div>
-          <h1>${BOOK}<span>${t('learn')}</span></h1>
+          <div class="hub-badge"><span class="hub-bot">${bear}</span><span>${t('hubBubble')}</span></div>
+          <h1>Pick a <span class="hl">course.</span></h1>
           <p>${t('hubSub')}</p>
         </div>
-        <div class="hub-cards">
-          <a class="hub-card hw" href="/learn/hardware">
-            ${CHIP_ICO}
-            <div class="hub-meta"><b>${t('hw')}</b><span>${t('hwDesc')}</span>
-              <small>${HW_LESSONS.length} ${t('lessons')} · ~${mins(HW_LESSONS)} ${t('min')}</small>
-              <div class="bar"><i style="width:${progressOf(HW_LESSONS).pct}%"></i></div></div>
-            <span class="card-go">→</span>
-          </a>
-          <a class="hub-card flow" href="/learn/flowchart">
-            ${FLOW_ICO}
-            <div class="hub-meta"><b>${t('flow')}</b><span>${t('flowDesc')}</span>
-              <small>${FLOW_LESSONS.length} ${t('lessons')} · ~${mins(FLOW_LESSONS)} ${t('min')}</small>
-              <div class="bar"><i style="width:${pf.pct}%"></i></div></div>
-            <span class="card-go">→</span>
-          </a>
-          <a class="hub-card pseudo" href="/learn/pseudocode">
-            ${CODE_ICO}
-            <div class="hub-meta"><b>${t('pseudo')}</b><span>${t('pseudoDesc')}</span>
-              <small>${PSEUDO_LESSONS.length} ${t('lessons')} · ~${mins(PSEUDO_LESSONS)} ${t('min')}</small>
-              <div class="bar"><i style="width:${pp.pct}%"></i></div></div>
-            <span class="card-go">→</span>
-          </a>
+        <div class="lc-grid">
+          ${card('hardware', 'hw', HW_LESSONS, CHIP_ICO)}
+          ${card('flowchart', 'flow', FLOW_LESSONS, FLOW_ICO)}
+          ${card('pseudocode', 'pseudo', PSEUDO_LESSONS, CODE_ICO)}
         </div>
+        <a class="hub-code" href="/practice"><span class="hc-ico"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span><span><b>Want to write real code?</b><small>Learn Coding: build 18 programs step by step in C, C++, C#, Java, Python or JavaScript.</small></span><i>→</i></a>
       </div>`;
   }
 
@@ -346,7 +348,7 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
       let i = 0;
       body = HW_PARTS.map((part) => {
         if (part.id === 1) {
-          return `<div class="part codes"><h3><span>${part.id}</span>${esc(part.title)}</h3><p class="part-sub">Open one before the exam: the rules, plus tools that solve any question step by step.</p><div class="code-grid">${HW_CODES.map((c) => `<a class="code-card ${st.done.has(c.id) ? 'done' : ''}" href="${base}/${c.id}"><span class="ci">${c.icon}</span><b>${esc(c.title)}</b>${st.done.has(c.id) ? '<i>✓</i>' : ''}</a>`).join('')}</div></div>`;
+          return `<div class="part codes"><h3><span>${part.id}</span>${esc(part.title)}</h3><p class="part-sub">Open one before the exam: the rules, plus tools that solve any question step by step.</p><div class="code-grid">${HW_CODES.map((c) => `<a class="code-card ${st.done.has(c.id) ? 'done' : ''}" href="${base}/${c.id}"><span class="ci">${CC_GLYPH[c.id] || c.icon}</span><b>${esc(c.title)}</b>${st.done.has(c.id) ? '<i>✓</i>' : ''}</a>`).join('')}</div></div>`;
         }
         const items = HW_LESSONS.filter((l) => l.part === part.id);
         return `<div class="part"><h3><span>${part.id}</span>${esc(part.title)}</h3>${items.map((l) => row(l, i++)).join('')}</div>`;
@@ -358,19 +360,28 @@ export function createLearn(section, { getUi, bear, logoHtml }) {
         return `<div class="part"><h3><span>${part.id}</span>${esc(part.title)}</h3>${items.map((l) => row(l, i++)).join('')}</div>`;
       }).join('');
     }
+    const mins = list.reduce((a, l) => a + l.mins, 0);
     main.innerHTML = `
-      <div class="course">
-        <div class="course-head">
-          ${isFlow ? FLOW_ICO : isHw ? CHIP_ICO : CODE_ICO}
-          <div><h1>${t(CO.name)}</h1><p>${t(CO.name + 'Desc')}</p>
-            <div class="bar big"><i style="width:${p.pct}%"></i></div><small>${p.n} / ${p.total} ${t('done')}</small></div>
-          <a class="run-btn start-btn" href="${base}/${nextL.id}">▶ ${p.n ? t('cont') : t('start')}</a>
+      <div class="course c-${st.course}">
+        <div class="course-hero">
+          <div class="ch-copy">
+            <div class="ch-kicker"><span class="lc-ico">${isFlow ? FLOW_ICO : isHw ? CHIP_ICO : CODE_ICO}</span>COURSE ${COURSE_NO[st.course]}</div>
+            <h1>${t(CO.name)}</h1>
+            <p>${t(CO.name + 'Desc')}</p>
+            <div class="ch-stats"><span><b>${list.length}</b> ${t('lessons')}</span><span><b>~${mins}</b> ${t('min')}</span><span><b>∞</b> quiz questions</span>${isHw ? `<span><b>${HW_CODES.length}</b> cheat codes</span>` : ''}</div>
+            <div class="ch-actions">
+              <a class="btn-primary" href="${base}/${nextL.id}"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>${p.n ? t('cont') : t('start')}</a>
+              <a class="btn-ghost" href="${base}/quiz">${t('quiz')}</a>
+            </div>
+          </div>
+          <div class="ch-art">${VIS[st.course]}<div class="ch-art-bot">${bear}</div></div>
         </div>
         <div class="course-grid">
           <div class="parts">${body}</div>
           <div class="side-cards">
-            <a class="side-card quiz" href="${base}/quiz"><b>🧠 ${t('quiz')}</b><span>${t('quizDesc')}</span></a>
-            ${isFlow || isHw ? `<a class="side-card cheat" href="${base}/cheat"><b>📄 ${t('cheat')}</b><span>${t('cheatDesc')}</span></a>` : ''}
+            <a class="side-card quiz" href="${base}/quiz"><span class="sc-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span><b>${t('quiz')}</b><span>${t('quizDesc')}</span></a>
+            ${isFlow || isHw ? `<a class="side-card cheat" href="${base}/cheat"><span class="sc-ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><b>${t('cheat')}</b><span>${t('cheatDesc')}</span></a>` : ''}
+            <a class="side-card code" href="/practice"><span class="sc-ico"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span><b>Learn Coding</b><span>Turn what you learn into real programs, step by step.</span></a>
           </div>
         </div>
       </div>`;
