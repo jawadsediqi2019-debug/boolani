@@ -632,3 +632,26 @@
 .v-panel > small { color: var(--warn); font: 700 14px var(--ui-font); }
 .v-pv.sm .v-pcol { min-width: 56px; padding: 8px; } .v-pv.sm .v-pcol b { font-size: 32px; }
 .v-mini { font: 700 24px var(--code-font); }
+
+/* Piraki and the captions get their own strip under the picture, so they never cover the video. */
+.vid-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.vid-scene { position: relative; inset: auto; grid-column: 1 / -1; grid-row: 1; min-height: 0; overflow: hidden; }
+.vid-bear { position: static; grid-column: 1; grid-row: 2; align-self: center; width: 52px; height: 52px; margin: 0 0 12px 16px; }
+.vid-cap { position: static; grid-column: 2; grid-row: 2; align-self: center; margin: 0 18px 12px 12px; font-size: 15px; }
+.vid-cap[hidden] { display: none; }
+.vid-big-play { grid-area: 1 / 1 / -1 / -1; }
+@media (max-width: 760px) {
+  .vid-ov { padding: 12px; align-items: center; }
+  .vid-stage { aspect-ratio: auto; height: min(64dvh, 480px); max-height: none; }
+  .vid-scene { transform: none; padding: 10px; }
+  .vid-scene .vs { transform: scale(.82); transform-origin: center; }
+  .vid-bear { width: 40px; height: 40px; margin: 0 0 10px 10px; }
+  .vid-cap { margin: 0 10px 10px 8px; font-size: 13.5px; padding: 8px 10px; }
+  .vid-ctrl { flex-wrap: wrap; row-gap: 8px; }
+  .vid-bar { order: 10; flex-basis: 100%; height: 18px; }
+  .vid-top b { font-size: 14.5px; }
+}
+
+/* the "Watch the video" card sits above the "Have a question?" button, never under it */
+.vid-fab { bottom: 92px; }
+@media (max-width: 760px) { .vid-fab { right: 12px; left: auto; bottom: calc(90px + env(safe-area-inset-bottom)); } }
