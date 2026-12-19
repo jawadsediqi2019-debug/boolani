@@ -51,24 +51,43 @@ body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: n
 #ide .progress span { background: var(--ide-accent); box-shadow: none; }
 
 /* ---------- the four columns ---------- */
-#ide .workspace { display: grid; gap: 10px; padding: 10px; grid-template-columns: 236px minmax(0, 1fr) 330px; grid-template-rows: minmax(0, 1fr) clamp(170px, 32vh, 330px); }
-#ide .ide-side { grid-column: 1; grid-row: 1 / span 2; }
-#ide .editor-card { grid-column: 2; grid-row: 1; }
-#ide .term-card { grid-column: 2; grid-row: 2; height: auto; min-height: 0; }
-#ide .boo-root { grid-column: 3; grid-row: 1 / span 2; min-height: 0; display: flex; }
-#ide.pk-min .workspace { grid-template-columns: 236px minmax(0, 1fr); }
+/* Layout with named areas. The menu on the left and Piraki on the right are hidden at first;
+   the student opens them with the menu button and Piraki's icon, so the code gets all the space. */
+#ide .workspace { display: grid; gap: 10px; padding: 10px; --side: 236px; --pk: 330px;
+  grid-template-rows: minmax(0, 1fr) clamp(170px, 32vh, 330px);
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--pk); grid-template-areas: "side ed pk" "side term pk"; }
+#ide .ide-side { grid-area: side; }
+#ide .editor-card { grid-area: ed; }
+#ide .term-card { grid-area: term; height: auto; min-height: 0; }
+#ide .boo-root { grid-area: pk; min-height: 0; display: flex; }
+#ide.side-off .ide-side { display: none; }
+#ide.side-off .workspace { grid-template-columns: minmax(0, 1fr) var(--pk); grid-template-areas: "ed pk" "term pk"; }
+#ide.pk-min .workspace { grid-template-columns: var(--side) minmax(0, 1fr); grid-template-areas: "side ed" "side term"; }
+#ide.side-off.pk-min .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ed" "term"; }
 #ide.pk-min .boo-root { display: contents; }
+#ide.practicing .workspace { grid-template-areas: none; }
+#ide.practicing .editor-card, #ide.practicing .term-card { grid-area: auto; grid-column: 2; }
+@media (max-width: 1440px) and (min-width: 1101px) { #ide .workspace { --side: 220px; --pk: 300px; } }
+@media (max-width: 1280px) and (min-width: 1101px) { #ide .workspace { --side: 210px; --pk: 280px; } .boo-hero-bot { width: 120px; height: 120px; } }
+@media (max-width: 1100px) and (min-width: 761px) {
+  #ide .workspace { --side: 200px; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-areas: "side ed" "side term"; }
+  #ide.side-off .workspace { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ed" "term"; }
+}
+/* the menu button at the start of the tab row */
+.side-toggle { flex: none; width: 34px; height: 32px; display: grid; place-items: center; border-radius: 9px; border: 1px solid var(--ide-border); background: #101230; color: var(--ide-dim); }
+.side-toggle:hover { color: #fff; border-color: #33376a; background: var(--ide-hover); }
+#ide:not(.side-off) .side-toggle { color: #fff; background: #1c1a44; border-color: rgba(139, 120, 255, .55); }
+.side-toggle svg { width: 17px; height: 17px; }
+#ide.practicing .side-toggle { display: none; }
 #ide .pr-panel { display: none; }
 #ide.practicing .ide-side { display: none; }
 #ide.practicing .workspace { grid-template-columns: clamp(330px, 32vw, 470px) minmax(0, 1fr); }
 #ide.practicing .boo-root { display: contents; }
 @media (max-width: 1280px) and (min-width: 761px) {
-  #ide .workspace { grid-template-columns: 210px minmax(0, 1fr) 300px; }
   #ide .ide-seg span, #ide .hd-btn span, #ide .signin-btn span { display: none; }
   #ide .hd-btn, #ide .signin-btn { width: 34px; padding: 0; justify-content: center; }
 }
 @media (max-width: 1100px) and (min-width: 761px) {
-  #ide .workspace { grid-template-columns: 200px minmax(0, 1fr); }
   #ide .boo-root { display: contents; }
   #ide .run-time, #ide .ide-crumb { display: none; }
 }
@@ -117,7 +136,14 @@ body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: n
 #ide .file-tab { display: none; }
 #ide.practicing .file-tab { display: inline-flex; align-self: stretch; align-items: center; gap: 8px; padding: 0 16px; border-radius: 0; background: var(--ide-panel); box-shadow: inset 0 2px 0 var(--ide-accent); font: 500 13px var(--code-font); color: #fff; }
 #ide.practicing .ed-tabs, #ide.practicing .tab-add-box, #ide.practicing .fs-btn, #ide.practicing .ed-more .open-btn { display: none; }
-.ed-tabs { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 6px 0; }
+.ed-tabs { flex: 0 1 auto; display: flex; gap: 6px; min-width: 90px; overflow-x: auto; scrollbar-width: none; padding: 6px 0; scroll-behavior: smooth;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent); padding-inline-end: 14px; }
+#ide:not(.practicing) .editor-card .card-head > .spacer { display: none; }
+#ide .editor-card .card-head > .tab-add-box { margin-inline-end: auto; padding-inline-end: 6px; }
+/* the toolbar gets smaller when the editor is narrow, so the tabs always have room */
+#ide .editor-card { container-type: inline-size; }
+@container (max-width: 1060px) { .card-head .tool-btn [data-i18n], .card-head .tool-btn .caret { display: none; } .card-head .tool-btn { padding: 0 9px !important; } .card-head .more-menu .tool-btn [data-i18n] { display: inline; } }
+@container (max-width: 640px) { .card-head .fs-btn { display: none !important; } }
 .ed-tabs::-webkit-scrollbar { display: none; }
 .ed-tab { flex: none; display: flex; align-items: center; height: 32px; border-radius: 9px; border: 1px solid var(--ide-border); background: #101230; color: var(--ide-dim); }
 .ed-tab.on { color: #fff; border-color: rgba(139, 157, 255, .6); background: #181a40; box-shadow: 0 0 0 3px rgba(139, 157, 255, .08); }
@@ -265,3 +291,29 @@ body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: n
   #ide .tab-menu { position: fixed; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); left: 10px; right: 10px; }
   #ide .more-menu { position: fixed; top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); left: auto; right: 10px; }
 }
+
+.ed-tab-main .lx, .side-file .lx { width: 18px; height: 18px; border-radius: 5px; font-size: 8px; letter-spacing: -.06em; }
+.ed-tab-main .lx.long, .side-file .lx.long { font-size: 6px; }
+.ed-tab-main .lx::before, .side-file .lx::before { display: none; }
+.side-file { padding-inline-start: 30px; }
+#ide .boo-root, #ide .boo-panel { min-width: 0; }
+#ide .boo-hello { max-width: 100%; }
+#ide .boo-form { min-width: 0; } #ide .boo-form input { min-width: 0; flex: 1; }
+/* narrow editor: tabs that are not open show only their icon (hover shows the name), so every tab fits */
+@container (max-width: 800px) {
+  .ed-tab:not(.on) .ed-tab-main { font-size: 0; gap: 0; padding: 0 2px 0 9px; }
+  .ed-tab:not(.on) .ed-tab-x { width: 22px; }
+}
+@media (max-width: 760px) {
+  #ide .editor-card .card-head { overflow: visible; gap: 4px; }
+  #ide .editor-card .card-head .tool-btn { width: 34px; padding: 0 !important; justify-content: center; }
+  #ide .editor-card .card-head .ex-picker .caret { display: none; }
+  #ide .card-head > .ed-tabs { flex: 0 1 auto; min-width: 0; }
+}
+@media (max-width: 760px) {
+  #ide:not(.practicing) .editor-card .run-btn { width: 38px; padding: 0; justify-content: center; }
+  #ide:not(.practicing) .editor-card .run-btn .run-label { display: none; }
+  #ide:not(.practicing) .editor-card .save-btn { display: none; }
+  #ide .ed-tab-main { padding-inline-start: 9px; }
+}
+@media (max-width: 760px) { #ide .side-toggle { display: none; } }

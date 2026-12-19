@@ -195,6 +195,7 @@ app.innerHTML = `
       <aside class="pr-panel glass" dir="ltr"></aside>
       <div class="editor-card glass" dir="ltr">
         <div class="card-head">
+          <button type="button" class="side-toggle" aria-pressed="false">${'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5"/></svg>'}</button>
           <span class="file-tab"><span class="file-dot"></span><span class="file-name"></span></span>
           <div class="ed-tabs" role="tablist"></div>
           <div class="tab-add-box"><button type="button" class="tab-add" aria-haspopup="true">+</button><div class="tab-menu"></div></div>
@@ -261,7 +262,7 @@ learnEl.querySelector('.learn-bar .voice-box').insertAdjacentHTML('beforebegin',
 initSearch({ t, getUi: () => state.ui, navigate });
 
 // ---------------- the languages around Piraki (homepage "Code" orbit) ----------------
-const langIcon = (l) => `<span class="lx ${l.badge.length > 2 ? 'long' : ''}" style="--c:${l.color};--g:${l.glow}">${l.badge}</span>`;
+const langIcon = (l) => `<span class="lx lx-${l.id} ${l.badge.length > 2 ? 'long' : ''}" aria-hidden="true">${l.badge}</span>`;
 function renderCards() {
   const ui = state.ui;
   const pick = $('.h-pick-list');
@@ -300,6 +301,7 @@ function applyTexts() {
   for (const el of $$('[data-i18n-html]')) el.innerHTML = t(ui, el.dataset.i18nHtml);
   renderCards();
   if (state.codeLang) renderTabs();
+  renderSideToggle();
   $('.logo.small').title = t(ui, 'home');
   renderSwitches();
   if (!learnEl.hidden) learn.refresh();
@@ -544,6 +546,7 @@ function renderTools() {
   $('.open-btn').title = t(ui, 'openTip');
   $('.save-btn').title = t(ui, 'saveTip');
   $('.tidy-btn').title = t(ui, 'tidyTip');
+  $('.ex-btn').title = t(ui, 'examples'); $('.reset-btn').title = t(ui, 'resetCode'); $('.fs-btn').title = t(ui, 'fullscreen'); $('.more-btn').title = t(ui, 'moreTools'); $('.save-btn').title = t(ui, 'saveFile');
   $('.sz-down').title = $('.sz-up').title = t(ui, 'textSize');
   $('.share-btn').title = t(ui, 'shareTip');
   $('.copy-btn').title = t(ui, 'copyTip');
@@ -735,7 +738,7 @@ function renderTabs() {
   $('.ed-tabs').innerHTML = state.tabs.map((id) => {
     const l = langInfo(id);
     return `<div class="ed-tab ${id === cur ? 'on' : ''}" style="--c:${l.color}" role="tab" aria-selected="${id === cur}">
-      <button type="button" class="ed-tab-main" data-tab="${id}"><i></i>${l.ext}</button>
+      <button type="button" class="ed-tab-main" data-tab="${id}" title="${l.ext}">${langIcon(l)}${l.ext}</button>
       <button type="button" class="ed-tab-x" data-close="${id}" aria-label="${t(state.ui, 'closeTab')}">×</button></div>`;
   }).join('');
   $('.tab-menu').innerHTML = `<div class="tm-head">${t(state.ui, 'newTab')}</div>` + LANGUAGES.map((l) => `<button type="button" data-tabopen="${l.id}">${langIcon(l)}<span>${l.name}</span>${state.tabs.includes(l.id) ? '<em>●</em>' : ''}</button>`).join('');
@@ -744,9 +747,12 @@ function renderTabs() {
       ${langIcon(l)}<span>${l.name}</span>${state.tabs.includes(l.id) ? '<i class="open-dot"></i>' : ''}</button>`).join('');
   $('.side-file-list').innerHTML = state.tabs.map((id) => {
     const l = langInfo(id);
-    return `<button type="button" class="side-file ${id === cur ? 'on' : ''}" data-tab="${id}" style="--c:${l.color}"><i></i>${l.ext}</button>`;
+    return `<button type="button" class="side-file ${id === cur ? 'on' : ''}" data-tab="${id}" style="--c:${l.color}">${langIcon(l)}${l.ext}</button>`;
   }).join('');
   $('.side-hint').classList.toggle('show', !!sidePick);
+  // keep the open tab in view (only the tab strip scrolls, never the page)
+  const strip = $('.ed-tabs'), onTab = $('.ed-tab.on');
+  if (onTab) { const l0 = onTab.offsetLeft - strip.offsetLeft, r0 = l0 + onTab.offsetWidth; if (l0 < strip.scrollLeft) strip.scrollLeft = l0; else if (r0 > strip.scrollLeft + strip.clientWidth - 14) strip.scrollLeft = r0 - strip.clientWidth + 14; }
   const l = cur && langInfo(cur);
   if (l) $('.ic-lang').textContent = `${l.name} ${state.ui === 'en' ? 'Language' : ''}`.trim();
 }
@@ -794,6 +800,22 @@ $('.side-open').onclick = () => $('.open-btn').click();
 $('.side-save').onclick = () => $('.save-btn').click();
 $('.more-btn').onclick = (e) => { e.stopPropagation(); $('.ed-more').classList.toggle('open'); };
 $('.more-menu').addEventListener('click', (e) => { if (e.target.closest('.sz-down, .sz-up, .undo-btn, .redo-btn')) e.stopPropagation(); });
+// The menu on the left and Piraki's panel start hidden, so the code gets the whole width.
+// The student opens them (the menu button / Piraki's icon); the choice is remembered.
+if (store.get('sideOn', '0') !== '1') ide.classList.add('side-off');
+if (store.get('pkDock', '0') !== '1') ide.classList.add('pk-min');
+function renderSideToggle() {
+  const on = !ide.classList.contains('side-off');
+  const b = $('.side-toggle');
+  b.setAttribute('aria-pressed', String(on));
+  b.title = b.ariaLabel = t(state.ui, on ? 'hideMenu' : 'showMenu');
+}
+$('.side-toggle').onclick = () => {
+  const off = ide.classList.toggle('side-off');
+  store.set('sideOn', off ? '0' : '1');
+  renderSideToggle();
+};
+new MutationObserver(() => store.set('pkDock', ide.classList.contains('pk-min') ? '0' : '1')).observe(ide, { attributes: true, attributeFilter: ['class'] });
 $('.fs-btn').onclick = () => {
   const el = $('#ide');
   if (document.fullscreenElement) document.exitFullscreen?.();

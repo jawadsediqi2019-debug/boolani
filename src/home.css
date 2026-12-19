@@ -73,9 +73,19 @@ html[dir='rtl'] .hb-bubble::after { border-width: 0 0 1px 1px; }
 @keyframes tw { 50% { opacity: .25; transform: scale(.7); } }
 
 /* ---- "Pick a language" bar ---- */
-.lx { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font: 700 12.5px var(--head-font); color: #fff; letter-spacing: -.02em;
-  background: linear-gradient(140deg, rgba(var(--g), .95), rgba(var(--g), .55)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 12px rgba(var(--g), .3); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
-.lx.long { font-size: 10px; }
+/* language icons: a dark "file icon" tile with the language's colour in the frame and the letters */
+.lx { --g2: var(--g); flex: none; position: relative; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; overflow: hidden;
+  font: 700 12px/1 var(--code-font); letter-spacing: -.04em; color: rgb(var(--g2)); text-shadow: 0 0 12px rgba(var(--g2), .55);
+  background: linear-gradient(150deg, rgba(var(--g), .30), rgba(var(--g), .06) 60%), #0f1028;
+  box-shadow: inset 0 0 0 1px rgba(var(--g), .6), inset 0 1px 0 rgba(255, 255, 255, .12), 0 4px 14px rgba(var(--g), .18); }
+.lx::before { content: ''; position: absolute; top: 0; right: 0; width: 34%; height: 34%; background: linear-gradient(225deg, rgba(var(--g), .55) 50%, transparent 50%); opacity: .55; }
+.lx.long { font-size: 9.5px; }
+.lx-c { --g: 92, 150, 255; }
+.lx-cpp { --g: 120, 120, 255; --g2: 170, 165, 255; }
+.lx-csharp { --g: 176, 98, 255; --g2: 205, 160, 255; }
+.lx-python { --g: 60, 130, 210; --g2: 255, 214, 70; }
+.lx-js { --g: 240, 210, 40; }
+.lx-java { --g: 238, 120, 40; --g2: 255, 160, 90; }
 .h-pick { display: flex; align-items: center; gap: 18px; margin-top: 18px; padding: 16px 18px 16px 24px; border-radius: 20px; border: 1px solid var(--line-strong);
   background: linear-gradient(180deg, rgba(24, 25, 56, .72), rgba(14, 15, 34, .72)); box-shadow: 0 20px 60px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255,255,255,.04); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .h-pick-label { flex: none; display: flex; align-items: center; gap: 14px; padding-inline-end: 22px; border-inline-end: 1px solid var(--line-strong); font: 600 16px/1.25 var(--head-font); color: #e8eaff; max-width: 190px; }

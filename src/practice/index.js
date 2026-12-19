@@ -95,7 +95,7 @@ export function renderHub(el, { logoHtml, searchHtml, lang }) {
         ${ORDER.map((l) => {
           const pct = Math.round((100 * total(l)) / all);
           const L = LANGUAGES.find((x) => x.id === l);
-          return `<button class="pr-lang ${l === lang ? 'on' : ''}" data-plang="${l}"><span class="lx ${L.badge.length > 2 ? 'long' : ''}" style="--g:${L.glow}">${L.badge}</span><b>${NAMES[l]}</b></button>`;
+          return `<button class="pr-lang ${l === lang ? 'on' : ''}" data-plang="${l}"><span class="lx lx-${L.id} ${L.badge.length > 2 ? 'long' : ''}">${L.badge}</span><b>${NAMES[l]}</b></button>`;
         }).join('')}
       </div>
       <div class="pr-sum">${PRACTICE.length} lessons · ${PRACTICE_PARTS.length} parts · every step checked by Piraki</div>
@@ -154,7 +154,7 @@ export function createPanel(el, ctx) {
 
   function header() {
     const n = PRACTICE.indexOf(lesson) + 1;
-    return `<div class="pp-top"><span class="pp-ico">${lesson.icon}</span><span class="pp-name"><small>Lesson ${n} · ${NAMES[lang]}</small><b>${esc(lesson.title)}</b></span></div>
+    return `<div class="pp-top"><span class="pp-ico">${String(n).padStart(2, '0')}</span><span class="pp-name"><small>Lesson ${n} · ${NAMES[lang]}</small><b>${esc(lesson.title)}</b></span></div>
       <div class="pp-dots">${['Goal', ...lesson.steps.map((s, i) => `${i + 1}`)].map((t, i) => `<button class="${i === view ? 'cur' : ''} ${i && i <= doneSteps(lang, lesson.id) ? 'ok' : ''}" data-go="${i}" ${i > doneSteps(lang, lesson.id) + 1 ? 'disabled' : ''}>${i && i <= doneSteps(lang, lesson.id) ? '✓' : t}</button>`).join('<span></span>')}</div>`;
   }
 
@@ -205,9 +205,9 @@ export function createPanel(el, ctx) {
           <h2 class="pp-goal-t">The goal</h2>
           <p class="pp-p">${fill(lesson.goal, lang)}</p>
           <div class="pp-howto">
-            <div><span>📖</span><b>Read</b><small>a short example</small></div>
-            <div><span>✏️</span><b>Write</b><small>where Piraki waits in the code</small></div>
-            <div><span>✓</span><b>Check</b><small>Piraki tests your program</small></div>
+            <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg></span><b>Read</b><small>a short example</small></div>
+            <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg></span><b>Write</b><small>where Piraki waits in the code</small></div>
+            <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><b>Check</b><small>Piraki tests your program</small></div>
           </div>
           <button class="pp-go big" data-start>Let's build this! <span>▶</span></button>
           ${demoHtml()}

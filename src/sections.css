@@ -136,3 +136,6 @@ body[data-screen='learn'] .gridfloor, body[data-screen='practice'] .gridfloor { 
 #practice .pr-card:hover .pr-ico { border-color: rgba(160, 140, 255, .8); color: #fff; }
 #practice .pc-play { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(120deg, #7b5cff, #6f7bff); }
 #practice .pc-play svg { width: 16px; height: 16px; fill: #fff; }
+.pp-howto span svg { width: 20px; height: 20px; fill: none; stroke: #b9b0ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pp-howto span { display: grid; place-items: center; height: 24px; }
+.pp-ico { font: 600 13px var(--code-font) !important; color: #d6d0ff; display: grid !important; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: rgba(139, 107, 255, .16); border: 1px solid rgba(139, 107, 255, .4); }

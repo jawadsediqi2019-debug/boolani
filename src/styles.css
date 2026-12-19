@@ -20,7 +20,12 @@
 }
 html[lang='fa'] { --ui-font: 'Vazirmatn', 'Inter', sans-serif; --head-font: 'Vazirmatn', 'Space Grotesk', sans-serif; }
 
-* { box-sizing: border-box; }
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #2b2e5e transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2b2e5e; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #3d4180; background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--ui-font); -webkit-font-smoothing: antialiased; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
@@ -423,11 +428,7 @@ html[lang='fa'] .path-meta { font-family: var(--ui-font); }
 .cm-pk-guide .pk-min:hover { background: rgba(255,255,255,.12); color: #fff; }
 .cm-pk-guide .pk-body { padding-right: 28px; }
 
-/* The page's text before the app starts (for search engines; replaced in a blink) */
-.seo-shell { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; color: #8b92b8; font: 14px var(--ui-font); }
-.seo-shell .seo-logo { width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; background: #0c0e1c; color: #fff; font: 700 28px var(--head-font);
-  box-shadow: 0 0 0 1.5px rgba(124, 92, 255, .8), 0 0 22px rgba(122, 162, 255, .35); margin-bottom: 6px; }
-.seo-shell h1 { margin: 0; font: 700 20px var(--head-font); color: #e8eaff; max-width: 640px; }
-.seo-shell p { margin: 0; max-width: 560px; line-height: 1.5; }
-.seo-shell nav { margin-top: 8px; font-size: 12.5px; }
-.seo-shell a { color: #9fd8ff; text-decoration: none; }
+/* The page's text before the app starts: it is there for search engines only.
+   People never see it (it is invisible and replaced as soon as the app starts), so the page
+   goes straight from the dark background to the intro. */
+.seo-shell { position: fixed; inset: 0; opacity: 0; pointer-events: none; overflow: hidden; }
