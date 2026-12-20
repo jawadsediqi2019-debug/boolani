@@ -370,7 +370,8 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     form.classList.add('busy');
     messages.push({ type: 'thinking' });
     render();
-    const ms = Math.min(3600, 700 + String(text).length * 24 + Math.random() * 350);
+    // A short moment of "thinking"; the answer is then written out word by word (typeOut).
+    const ms = Math.min(1500, 450 + String(text).length * 9 + Math.random() * 250);
     setTimeout(() => {
       messages = messages.filter((m) => m.type !== 'thinking');
       busy = false;
@@ -474,6 +475,76 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
       </div>`;
   }
 
+  // Write a new answer out bit by bit, the way a person (or Claude) types, instead of all at once.
+  // Boxes and buttons appear when the writing reaches them.
+  let typingTimer = 0;
+  let typing = null; // { msg, shown }: the answer being written right now
+  function typeOut(body, card, msg, from = 0) {
+    if (!body) return;
+    clearTimeout(typingTimer);
+    typing = { msg, shown: from };
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue.trim()) nodes.push({ n, text: n.nodeValue });
+    const total = nodes.reduce((a, x) => a + x.text.length, 0);
+    if (total < 12) { typing = null; return; }
+    const els = [...body.querySelectorAll('*')];
+    els.forEach((el) => el.classList.add('ty-wait'));
+    nodes.forEach((x) => { x.n.nodeValue = ''; });
+    body.classList.add('typing');
+    const duration = Math.max(500, Math.min(2600, total * 14)); // long answers write faster
+    const step = Math.max(1, Math.ceil(total / (duration / 24)));
+    const cardTop = card.offsetTop - msgsEl.offsetTop - 8;
+    const follow = () => { msgsEl.scrollTop = Math.min(cardTop, msgsEl.scrollHeight - msgsEl.clientHeight); };
+    let i = 0, pos = 0;
+    let cur = null;
+    const show = (node) => {
+      for (let el = node.parentElement; el && el !== body; el = el.parentElement) el.classList.remove('ty-wait');
+      if (cur) cur.classList.remove('ty-cur');
+      cur = node.parentElement; cur.classList.add('ty-cur');
+    };
+    const finish = () => {
+      typing = null;
+      nodes.forEach((x) => { x.n.nodeValue = x.text; });
+      els.forEach((el) => el.classList.remove('ty-wait', 'ty-cur'));
+      body.classList.remove('typing');
+      follow();
+    };
+    // Continuing after the chat was redrawn (for example when the code check finished): skip what was already written.
+    const skip = (n) => {
+      while (n > 0 && i < nodes.length) {
+        const x = nodes[i]; show(x.n);
+        const take = Math.min(n, x.text.length - pos);
+        pos += take; n -= take; x.n.nodeValue = x.text.slice(0, pos);
+        if (pos >= x.text.length) { i++; pos = 0; }
+      }
+    };
+    const tick = () => {
+      if (!body.isConnected) return; // the chat was redrawn: render() carries on writing
+      let left = step;
+      while (left > 0 && i < nodes.length) {
+        const x = nodes[i];
+        if (pos === 0) show(x.n);
+        // finish the current word, so words never break in the middle
+        let end = Math.min(x.text.length, pos + left);
+        while (end < x.text.length && /\S/.test(x.text[end]) && end - pos < left + 12) end++;
+        left -= end - pos;
+        typing.shown += end - pos;
+        pos = end;
+        x.n.nodeValue = x.text.slice(0, pos);
+        if (pos >= x.text.length) { i++; pos = 0; }
+      }
+      follow();
+      if (i < nodes.length) typingTimer = setTimeout(tick, 24);
+      else finish();
+    };
+    // A click on the answer while it is being written shows the rest at once.
+    body.addEventListener('click', () => { if (body.classList.contains('typing')) { clearTimeout(typingTimer); i = nodes.length; finish(); } }, { once: true });
+    if (from) skip(from);
+    tick();
+  }
+
   function render() {
     const ui = getUi();
     panel.querySelector('.boo-name').textContent = t(ui, 'booName');
@@ -507,6 +578,12 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     // Show a mistake card from its top (so the Wrong/Right boxes are visible); otherwise scroll to the newest message.
     const last = msgsEl.lastElementChild;
     const lastMsg = messages[messages.length - 1];
+    if (last && lastMsg && lastMsg.type !== 'user' && lastMsg.type !== 'thinking' && !lastMsg.typed) {
+      lastMsg.typed = true;
+      typeOut(last.querySelector('.msg-body'), last, lastMsg);
+    } else if (last && typing && typing.msg === lastMsg) {
+      typeOut(last.querySelector('.msg-body'), last, lastMsg, typing.shown);
+    } else typing = null;
     if (last && lastMsg && lastMsg.type === 'problem') msgsEl.scrollTop = last.offsetTop - msgsEl.offsetTop - 8;
     else msgsEl.scrollTop = msgsEl.scrollHeight;
     // badge

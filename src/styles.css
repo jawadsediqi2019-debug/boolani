@@ -368,23 +368,8 @@ html[lang='fa'] .path-meta { font-family: var(--ui-font); }
 .perks b { display: block; font: 600 14px var(--ui-font); margin-bottom: 3px; }
 .perks span:not(.perk-ico) { display: block; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 
-/* entrance after the intro */
-#home.pre-enter .rise, #home.pre-enter .home-bar .logo-mark { opacity: 0; }
-#home.pre-enter .home-bar .ui-switch, #home.pre-enter .home-bar .logo-text { opacity: 0; }
-#home.entering .rise { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--r, 0) * 90ms); }
-#home.entering .home-bar .logo-text, #home.entering .home-bar .ui-switch { animation: rise .7s cubic-bezier(.2,.8,.2,1) both .25s; }
-#home.entering .hero-bear.rise { animation-name: rise, float; animation-duration: .8s, 5s; animation-delay: .18s, .98s; animation-iteration-count: 1, infinite; animation-timing-function: cubic-bezier(.2,.8,.2,1), ease-in-out; }
 @keyframes rise { from { opacity: 0; transform: translateY(22px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 
-.intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; cursor: pointer; }
-.intro-bg { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 50%, #120f2e 0%, #06070d 70%); }
-.intro-word { position: relative; display: flex; font: 700 clamp(64px, 11vw, 150px)/1 var(--head-font); letter-spacing: -0.04em; }
-.intro-word span { display: inline-block; opacity: 0; text-shadow: 0 0 40px rgba(124, 92, 255, .35); }
-.intro-mark { position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 36px; display: grid; place-items: center; opacity: 0;
-  font: 700 76px/1 var(--head-font); color: #fff; background: #0c0e1c;
-  box-shadow: 0 0 0 4px rgba(124, 92, 255, .85), 0 0 70px rgba(122, 162, 255, .45), inset 0 0 30px rgba(124,92,255,.25); }
-.intro-skip { position: absolute; right: 24px; bottom: 22px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(255,255,255,.04); color: var(--muted); font: 500 13px var(--ui-font); }
-.intro-skip:hover { color: #fff; }
 
 @media (max-width: 640px) {
   .paths { grid-template-columns: 1fr; }
@@ -430,7 +415,7 @@ html[lang='fa'] .path-meta { font-family: var(--ui-font); }
 
 /* The page's text before the app starts: it is there for search engines only.
    People never see it (it is invisible and replaced as soon as the app starts), so the page
-   goes straight from the dark background to the intro. */
+   goes straight to the home page. */
 .seo-shell { position: fixed; inset: 0; opacity: 0; pointer-events: none; overflow: hidden; }
 
 /* ---------- Piraki tutor cards ---------- */
@@ -472,3 +457,8 @@ html[lang='fa'] .path-meta { font-family: var(--ui-font); }
 :where(a, button, [role="tab"], [tabindex], summary, select, input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid #8fa6ff; outline-offset: 2px; border-radius: 6px; }
 .boo-text:focus-visible { border-color: #8fa6ff; box-shadow: 0 0 0 2px rgba(143, 166, 255, .35); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+/* Piraki writing an answer */
+.msg-body .ty-wait { visibility: hidden; }
+.msg-body.typing { cursor: default; }
+.msg-body.typing .ty-cur::after { content: ''; display: inline-block; width: 7px; height: 1em; margin-inline-start: 2px; vertical-align: -2px; border-radius: 2px; background: #8fa6ff; animation: tyBlink 1s steps(2) infinite; }
+@keyframes tyBlink { 50% { opacity: 0; } }

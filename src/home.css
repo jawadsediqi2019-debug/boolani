@@ -53,8 +53,18 @@ html[dir='rtl'] .arr { transform: scaleX(-1); display: inline-block; }
 .hb-orbit { position: absolute; left: 4%; right: 4%; top: 30%; height: 44%; border-radius: 50%; border: 1.5px solid rgba(140, 110, 255, .35); transform: rotate(-12deg);
   box-shadow: 0 0 30px rgba(110, 90, 255, .15); }
 .hb-orbit::after { content: ''; position: absolute; left: 12%; bottom: 6%; width: 7px; height: 7px; border-radius: 50%; background: #b9a8ff; box-shadow: 0 0 12px 3px rgba(150, 120, 255, .8); }
-.hb-robot { position: absolute; left: 50%; top: 4%; width: 330px; height: 330px; transform: translateX(-50%); animation: hb-float 5s ease-in-out infinite; }
-.hb-robot .bear { width: 100%; height: 100%; filter: drop-shadow(0 24px 40px rgba(60, 80, 255, .35)); }
+.hb-robot { position: absolute; left: 50%; top: 5%; width: 330px; height: 310px; transform: translateX(-50%); animation: hb-float 5s ease-in-out infinite; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hb-robot .hero-bot { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 26px 40px rgba(50, 70, 255, .38)) drop-shadow(0 0 30px rgba(120, 160, 255, .18)); transition: transform .3s; }
+.hb-robot:hover .hero-bot { transform: scale(1.02); }
+/* eyes: open happy arcs; a blink squashes them to a closed line */
+.hero-bot .hb-eye { transform-box: fill-box; transform-origin: 50% 85%; transition: transform .09s ease-in; }
+.hb-robot.blink .hb-eye { transform: scaleY(.1); }
+.hero-bot .hb-ring { animation: hb-ring 3s ease-in-out infinite; }
+@keyframes hb-ring { 50% { opacity: .55; } }
+/* clicked: a happy little bounce */
+.hb-robot.happy .hero-bot { animation: hb-boop .9s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes hb-boop { 0% { transform: scale(1); } 18% { transform: scale(1.06, .93) translateY(6px); } 45% { transform: scale(.97, 1.04) translateY(-12px) rotate(-3deg); } 70% { transform: translateY(0) rotate(2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hb-robot.happy .hero-bot { animation: none; } }
 @keyframes hb-float { 50% { transform: translate(-50%, -10px); } }
 .hb-pad { position: absolute; left: 50%; bottom: 34px; width: 250px; height: 54px; transform: translateX(-50%); border-radius: 50%;
   background: radial-gradient(closest-side, rgba(90, 150, 255, .55), rgba(70, 90, 255, .18) 60%, transparent 100%); }
@@ -188,7 +198,7 @@ html[dir='rtl'] .h-pick-go span { transform: scaleX(-1); }
   .h-sub { font-size: 15px; line-height: 1.6; }
   .h-actions .btn-primary, .h-actions .btn-ghost { flex: 1; height: 48px; padding: 0 14px; font-size: 14.5px; }
   .h-bot { height: 300px; margin-top: 6px; }
-  .hb-robot { width: 210px; height: 210px; top: 8%; }
+  .hb-robot { width: 220px; height: 206px; top: 9%; }
   .hb-pad { width: 180px; bottom: 18px; }
   .hb-bubble { top: 0; inset-inline-end: 0; max-width: 170px; padding: 9px 12px; font-size: 12px; }
   .hb-bubble svg { display: none; }

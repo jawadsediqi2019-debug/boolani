@@ -16,6 +16,7 @@ import { LANGUAGES, TEMPLATES } from './templates.js';
 import { EXAMPLES, EXAMPLE_LIST } from './examples.js';
 import { createEditor } from './editor.js';
 import { createTerminal } from './terminal.js';
+import { HERO_BOT_SVG, wakeHeroBot } from './hero-bot.js';
 import { createBoo, BEAR_SVG, BEAR_DEFS, BEAR_STANDALONE, ROBOT_SVG, ICON } from './boo.js';
 import { navHtml, searchBtnHtml, initSearch, markNav } from './gnav.js';
 import { explain } from './helper/catalog.js';
@@ -84,7 +85,7 @@ app.innerHTML = `
         <div class="h-bot rise" style="--r:2" aria-hidden="true">
           <div class="hb-orbit"></div>
           <div class="hb-stars"><i></i><i></i><i></i><i></i></div>
-          <div class="hb-robot">${ROBOT_SVG}</div>
+          <div class="hb-robot" title="Piraki">${HERO_BOT_SVG}</div>
           <div class="hb-pad"><i></i></div>
           <div class="hb-bubble"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span data-i18n="hHello"></span></div>
         </div>
@@ -1026,69 +1027,13 @@ if (/[?&]selftest\b/.test(location.search)) {
   window.__bt = { engines, run: (lang, o) => import('./practice/selftest.js').then((m) => m.selftest(engines, lang, o)) };
 }
 
-// ---------------- intro: "boolani" → B → the home page ----------------
-function playIntro() {
-  const mark = $('.home-bar .logo-mark');
-  // Showing the page must ALWAYS happen, whatever order the timers and animations finish in.
-  let entered = false;
-  const done = () => {
-    if (entered) return;
-    entered = true;
-    home.classList.remove('pre-enter'); home.classList.add('entering');
-    setTimeout(() => home.classList.remove('entering'), 1600);
-  };
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !mark || !Element.prototype.animate) return;
-  home.classList.add('pre-enter');
-  const ov = document.createElement('div');
-  ov.className = 'intro';
-  ov.innerHTML = `<div class="intro-bg"></div><div class="intro-word" dir="ltr">${[...'boolani'].map((c, i) => `<span style="color:${['#ffffff', '#ece6ff', '#d2c4ff', '#b9a3ff', '#a08cff', '#8a9bff', '#7aa2ff'][i]}">${c}</span>`).join('')}</div>
-    <div class="intro-mark">B</div><button class="intro-skip">${t(state.ui, 'skipIntro')} ›</button>`;
-  document.body.appendChild(ov);
-  const letters = [...ov.querySelectorAll('.intro-word span')];
-  const big = ov.querySelector('.intro-mark');
-  const bg = ov.querySelector('.intro-bg');
-  const ease = 'cubic-bezier(.2,.8,.2,1)';
-  const anims = [];
-  const A = (el, kf, o) => { const a = el.animate(kf, { fill: 'both', easing: ease, ...o }); anims.push(a); return a; };
-  let finished = false;
-  const finish = () => {
-    if (finished) return;
-    finished = true;
-    anims.forEach((a) => a.cancel());
-    ov.remove();
-    done();
-  };
-  // 1. the letters arrive one by one
-  letters.forEach((l, i) => A(l, [{ opacity: 0, transform: 'translateY(34px)', filter: 'blur(10px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 620, delay: 120 + i * 75 }));
-  // 2. "oolani" slides into the b, the b becomes the B mark
-  const b0 = letters[0].getBoundingClientRect();
-  letters.slice(1).forEach((l, i) => {
-    const r = l.getBoundingClientRect();
-    A(l, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${b0.left - r.left}px) scale(.4)` }], { duration: 520, delay: 1180 + (5 - i) * 35, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
-  });
-  const word = ov.querySelector('.intro-word').getBoundingClientRect();
-  const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
-  const startX = b0.left + b0.width / 2 - cx, startY = b0.top + b0.height / 2 - cy;
-  A(letters[0], [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${cx - (b0.left + b0.width / 2)}px) scale(1.6)` }], { duration: 480, delay: 1500, fill: 'forwards' });
-  A(big, [{ opacity: 0, transform: `translate(${startX}px, ${startY}px) scale(.55) rotate(-14deg)` }, { opacity: 1, transform: 'translate(0,0) scale(1) rotate(0deg)' }], { duration: 620, delay: 1520 });
-  void word;
-  // 3. the B flies to its place in the corner while the page appears
-  const target = mark.getBoundingClientRect();
-  const size = big.getBoundingClientRect().width || 120;
-  const dx = target.left + target.width / 2 - cx, dy = target.top + target.height / 2 - cy;
-  const fly = A(big, [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx}px, ${dy}px) scale(${target.width / size})` }], { duration: 720, delay: 2300, easing: 'cubic-bezier(.7,0,.25,1)', fill: 'forwards' });
-  A(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 2350, fill: 'forwards' });
-  setTimeout(done, 2450);
-  setTimeout(finish, 4500);                       // safety net: never leave the page hidden
-  fly.finished.then(() => { done(); if (!finished) { finished = true; ov.remove(); } }).catch(finish);
-  ov.addEventListener('click', finish);
-  window.addEventListener('keydown', finish, { once: true });
-}
-
 // ---------------- start ----------------
 applyTexts();
 route();
-if (!home.hidden) playIntro();
+
 
 // Fetch the Learn section quietly once the page is idle, so opening a course is instant.
 setTimeout(() => { (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => loadLearn().catch(() => { learnLoading = null; })); }, 4000);
+
+// The home page robot comes alive (blinks, reacts to clicks).
+wakeHeroBot();
