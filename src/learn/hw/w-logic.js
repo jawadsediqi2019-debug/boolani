@@ -115,7 +115,7 @@ function depths(spec) {
 }
 
 export function circuit(el, sp, ctx = {}) {
-  const base = sp.preset ? (PRESETS[sp.preset] ? structuredClone(PRESETS[sp.preset]) : gatePreset(sp.preset, sp.names)) : structuredClone(sp.spec);
+  const base = sp.preset ? (PRESETS[sp.preset] ? JSON.parse(JSON.stringify(PRESETS[sp.preset])) : gatePreset(sp.preset, sp.names)) : JSON.parse(JSON.stringify(sp.spec));
   const spec = autoLayout(base);
   const fixed = ctx.static || sp.static;
   const ins = spec.inputs;

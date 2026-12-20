@@ -1,6 +1,6 @@
 // Long-lived worker holding the Python engine (Pyodide).
 // If a program has to be stopped, the page terminates this worker and starts a new one.
-import { makeReadLine } from './stdin.js';
+import { makeReadLine, makeReplayReadLine } from './stdin.js';
 
 const post = (m) => postMessage(m);
 const MAX_CHARS = 200000;
@@ -29,7 +29,10 @@ def __boolani_syntax(src):
             "endLine": getattr(e, "end_lineno", None), "endCol": getattr(e, "end_offset", None),
             "text": e.text})
 
-def __boolani_run(src):
+class __BoolaniPause(BaseException):
+    pass
+
+def __boolani_run(src, replay_read=None):
     try:
         code = compile(src, "main.py", "exec")
     except SyntaxError as e:
@@ -38,10 +41,24 @@ def __boolani_run(src):
             "endLine": getattr(e, "end_lineno", None), "endCol": getattr(e, "end_offset", None),
             "text": e.text})
     g = {"__name__": "__main__"}
+    import builtins, sys
+    old_input = builtins.input
+    if replay_read is not None:
+        # No shared memory: input() takes the lines typed so far, then pauses the program.
+        def _input(prompt=""):
+            if prompt != "":
+                sys.stdout.write(str(prompt)); sys.stdout.flush()
+            line = replay_read()
+            if line is None:
+                raise __BoolaniPause()
+            return line
+        builtins.input = _input
     try:
         exec(code, g)
     except SystemExit:
         pass
+    except __BoolaniPause:
+        return json.dumps({"kind": "paused"})
     except BaseException as e:
         line = col = end = None
         for fr in traceback.extract_tb(e.__traceback__):
@@ -51,6 +68,8 @@ def __boolani_run(src):
         return json.dumps({"kind": "runtime", "type": type(e).__name__, "msg": str(e),
             "line": line, "col": (col + 1) if col is not None else None,
             "endCol": (end + 1) if end is not None else None, "name": name})
+    finally:
+        builtins.input = old_input
     return json.dumps({"kind": "ok"})
 `;
 
@@ -90,13 +109,25 @@ self.onmessage = async (e) => {
     } else if (cmd === 'run') {
       sab = e.data.sab;
       total = 0;
-      readLine = makeReadLine(sab, post);
+      const replay = e.data.replay;
+      readLine = sab ? makeReadLine(sab, post) : makeReplayReadLine(replay.inputs, post);
+      // Replays must pick the same random numbers every time.
+      if (replay) py.runPython(`import random as __r; __r.seed(${replay.seed | 0}); del __r`);
+      let replayRead;
+      if (replay) {
+        let i = 0, asked = false;
+        replayRead = () => { flush(); if (i < replay.inputs.length) return replay.inputs[i++]; if (!asked) { asked = true; post({ type: 'need-input', replay: true }); } return undefined; };
+        readLine = makeReplayReadLine(replay.inputs, post);
+        readLine.paused = () => asked;
+      }
       const fn = py.globals.get('__boolani_run');
-      const res = JSON.parse(fn(code));
+      const res = JSON.parse(replay ? fn(code, replayRead) : fn(code));
       fn.destroy();
       py.runPython('import sys; sys.stdout.flush(); sys.stderr.flush()');
+      const paused = readLine && readLine.paused && readLine.paused();
+      if (paused) buf = '';
       flush();
-      post({ id, type: 'py-result', result: res });
+      post(paused ? { id, type: 'py-paused' } : { id, type: 'py-result', result: res });
     }
   } catch (err) {
     post({ id, type: 'crash', message: String(err && err.message || err) });

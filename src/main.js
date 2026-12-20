@@ -20,7 +20,6 @@ import { createBoo, BEAR_SVG, BEAR_DEFS, BEAR_STANDALONE, ROBOT_SVG, ICON } from
 import { navHtml, searchBtnHtml, initSearch, markNav } from './gnav.js';
 import { explain } from './helper/catalog.js';
 import { Engines } from './runtime.js';
-import { createLearn, BOOK } from './learn/index.js';
 import { initPhone } from './phone.js';
 import { navigate, routeHash, ROUTE_EVENT } from './nav.js';
 import { applyMeta } from './seo.js';
@@ -210,6 +209,7 @@ app.innerHTML = `
             <div class="more-menu">
               <button class="tool-btn open-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="openFile"></span></button>
               <button class="tool-btn tidy-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span data-i18n="tidyLbl"></span></button>
+              <button class="tool-btn keys-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span data-i18n="keysLbl"></span></button>
               <span class="size-ctl"><button class="tool-btn icon-only sz-down">A−</button><button class="tool-btn icon-only sz-up">A+</button></span>
               <span class="more-row"><button class="tool-btn undo-btn" disabled><span class="ico">↶</span><span data-i18n="undo"></span></button><button class="tool-btn redo-btn" disabled><span class="ico">↷</span><span data-i18n="redo"></span></button></span>
             </div>
@@ -221,6 +221,7 @@ app.innerHTML = `
         <div class="drop-veil"><span>📂</span><b data-i18n="dropHere"></b></div>
       </div>
       <div class="term-card glass">
+        <div class="term-resize" role="separator" aria-orientation="horizontal" aria-label="Resize the terminal" aria-valuemin="110" aria-valuemax="700" aria-valuenow="288" tabindex="0"></div>
         <div class="card-head">
           <span class="term-title"><span class="term-dots"><i></i><i></i><i></i></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span data-i18n="terminal"></span></span>
           <span class="term-summary"></span>
@@ -253,12 +254,22 @@ const learnEl = $('#learn');
 const practiceEl = $('#practice');
 const chooseEl = $('#choose');
 const LOGO_SMALL = '<a class="logo small" href="/"><span class="logo-mark">B</span><span class="logo-text">Boolani</span></a>';
-const learn = createLearn(learnEl, {
-  getUi: () => state.ui,
-  bear: BEAR_SVG,
-  logoHtml: LOGO_SMALL + navHtml(),
-});
-learnEl.querySelector('.learn-bar .voice-box').insertAdjacentHTML('beforebegin', searchBtnHtml());
+// The Learn section (courses, widgets, videos, tutor) is big, so it loads only when it is needed
+// (or quietly in the background a few seconds after the first page is shown).
+let learn = { refresh() {}, stop() {}, route() {} };
+let learnLoading = null;
+function loadLearn() {
+  if (!learnLoading) {
+    learnLoading = import('./learn/index.js').then(({ createLearn }) => {
+      learn = createLearn(learnEl, { getUi: () => state.ui, bear: BEAR_SVG, logoHtml: LOGO_SMALL + navHtml() });
+      learnEl.querySelector('.learn-bar .voice-box').insertAdjacentHTML('beforebegin', searchBtnHtml());
+      learnEl.classList.remove('loading');
+      learn.fresh = true;
+      return learn;
+    });
+  }
+  return learnLoading;
+}
 initSearch({ t, getUi: () => state.ui, navigate });
 
 // ---------------- the languages around Piraki (homepage "Code" orbit) ----------------
@@ -295,6 +306,9 @@ function setUi(ui) {
 
 function applyTexts() {
   const ui = state.ui;
+  // Buttons and links that can shrink to an icon still need a name for screen readers.
+  for (const el of $$('.signin-btn')) el.setAttribute('aria-label', t(ui, 'signIn'));
+  for (const a of $$('.ide-seg a')) { const sp = a.querySelector('span'); if (sp) a.setAttribute('aria-label', t(ui, sp.dataset.i18n) || sp.textContent); }
   document.documentElement.lang = ui;
   document.documentElement.dir = UI[ui].dir;
   for (const el of $$('[data-i18n]')) el.textContent = t(ui, el.dataset.i18n);
@@ -332,7 +346,7 @@ const editor = createEditor($('.editor-host'), {
   onChange: () => { renderUndo(); checkSoon(); saveDraftSoon(); },
   onWhy: (index) => boo.showProblem(index),
   onRun: () => run(),
-  onCursor: (ln, col) => { const el = $('.sb-pos'); if (el) el.textContent = `Ln ${ln}, Col ${col}`; },
+  onCursor: (ln, col) => { state.cursorLine = ln; const el = $('.sb-pos'); if (el) el.textContent = `Ln ${ln}, Col ${col}`; },
 });
 
 const clock = { start: 0, waited: 0, waitFrom: 0 };
@@ -345,6 +359,7 @@ const boo = createBoo($('.boo-root'), {
   getLine: (n) => editor.lineText(n),
   applyFix: (p) => editor.applyFix(p),
   reveal: (p) => editor.reveal(p),
+  getCursorLine: () => state.cursorLine || 1,
 });
 
 const phoneUi = initPhone({ ide: $('#ide'), editor, t, getUi: () => state.ui, bearSvg: BEAR_SVG, langs: LANGUAGES });
@@ -479,10 +494,10 @@ async function run() {
       const L = state.ui;
       const errs = gotProblems.filter((p) => p.severity === 'error').length;
       if (info.unsupported) terminal.system(`⚠️ ${t(L, 'browserNotSupported')}`, 'err');
-      else if (info.blocked) { const d = terminal.system(`✖ ${t(L, errs === 1 ? 'mistakes1' : 'mistakesN', { n: errs })} — ${t(L, 'fixFirst')} ${seeMistakesButton()}`, 'err'); hookSee(d); bump(); }
+      else if (info.blocked) { const d = terminal.system(`<span class="err-kind compile" title="${escapeHtml(t(L, 'compileErrTip'))}">${t(L, 'compileErr')}</span> ${t(L, errs === 1 ? 'mistakes1' : 'mistakesN', { n: errs })} — ${t(L, 'fixFirst')} ${seeMistakesButton()}`, 'err'); hookSee(d); bump(); }
       else if (info.endless || info.crashed) {
         const title = gotProblems[0] ? explain(gotProblems[0], L).title : t(L, 'crashed');
-        const d = terminal.system(`✖ ${escapeHtml(title)} ${seeMistakesButton()}`, 'err'); hookSee(d); bump();
+        const d = terminal.system(`<span class="err-kind runtime" title="${escapeHtml(t(L, 'runtimeErrTip'))}">${t(L, info.endless ? 'timeoutErr' : 'runtimeErr')}</span> ${escapeHtml(title)} ${seeMistakesButton()}`, 'err'); hookSee(d); bump();
       }
       else if (info.stopped) terminal.system(`■ ${t(L, 'stopped')}`, 'info');
       else if (info.code === 0) { const sec = Math.max(0.01, (performance.now() - clock.start - clock.waited) / 1000); terminal.system(`✓ ${t(L, 'finishedIn', { s: sec < 10 ? sec.toFixed(2) : sec.toFixed(1) })}`, 'ok'); celebrate(); const rt = $('.run-time'); rt.hidden = false; $('span', rt).textContent = `${sec < 10 ? sec.toFixed(2) : sec.toFixed(1)}s ${t(L, 'lastRun')}`; }
@@ -737,8 +752,8 @@ function renderTabs() {
   const cur = state.codeLang;
   $('.ed-tabs').innerHTML = state.tabs.map((id) => {
     const l = langInfo(id);
-    return `<div class="ed-tab ${id === cur ? 'on' : ''}" style="--c:${l.color}" role="tab" aria-selected="${id === cur}">
-      <button type="button" class="ed-tab-main" data-tab="${id}" title="${l.ext}">${langIcon(l)}${l.ext}</button>
+    return `<div class="ed-tab ${id === cur ? 'on' : ''}" style="--c:${l.color}">
+      <button type="button" class="ed-tab-main" data-tab="${id}" title="${l.ext}" role="tab" aria-selected="${id === cur}">${langIcon(l)}${l.ext}</button>
       <button type="button" class="ed-tab-x" data-close="${id}" aria-label="${t(state.ui, 'closeTab')}">×</button></div>`;
   }).join('');
   $('.tab-menu').innerHTML = `<div class="tm-head">${t(state.ui, 'newTab')}</div>` + LANGUAGES.map((l) => `<button type="button" data-tabopen="${l.id}">${langIcon(l)}<span>${l.name}</span>${state.tabs.includes(l.id) ? '<em>●</em>' : ''}</button>`).join('');
@@ -798,6 +813,35 @@ $('.side-file-list').addEventListener('click', (e) => { const b = e.target.close
 $('.side-ex').onclick = (e) => { e.stopPropagation(); $('.ex-picker').classList.add('open'); };
 $('.side-open').onclick = () => $('.open-btn').click();
 $('.side-save').onclick = () => $('.save-btn').click();
+// Keyboard shortcuts, listed in a small window.
+const KEYS = [['Ctrl + Enter', 'kRun'], ['Ctrl + S', 'kSave'], ['Ctrl + O', 'kOpen'], ['Ctrl + Z', 'kUndo'], ['Ctrl + Shift + Z', 'kRedo'], ['Ctrl + F', 'kFind'], ['Ctrl + /', 'kComment'], ['Ctrl + Space', 'kSuggest'], ['Tab', 'kTab'], ['Alt + ↑ / ↓', 'kMove'], ['Shift + Alt + ↓', 'kCopyLine'], ['Ctrl + Shift + K', 'kDelLine'], ['Ctrl + K', 'kSearch']];
+function showKeys() {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const fix = (k) => (mac ? k.replace(/Ctrl/g, '⌘').replace(/Alt/g, '⌥') : k);
+  let dlg = $('.keys-dlg');
+  if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'keys-dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('.keys-close')) dlg.close(); }); }
+  const ui = state.ui;
+  dlg.innerHTML = `<div class="keys-box"><div class="keys-head"><b>${t(ui, 'keysLbl')}</b><button class="icon-btn keys-close" aria-label="${t(ui, 'close')}">✕</button></div><table>${KEYS.map(([k, d]) => `<tr><td><kbd dir="ltr">${fix(k).split(' + ').join('</kbd> + <kbd dir="ltr">')}</kbd></td><td>${t(ui, d)}</td></tr>`).join('')}</table></div>`;
+  dlg.showModal();
+}
+$('.keys-btn').onclick = () => { $('.ed-more').classList.remove('open'); showKeys(); };
+
+// Drag the top edge of the terminal to make it taller or shorter (remembered, like the rest of the editor).
+(() => {
+  const ws = $('#ide .workspace');
+  const handle = $('.term-resize');
+  const clamp = (h) => Math.round(Math.max(110, Math.min(window.innerHeight * 0.7, h)));
+  const set = (h) => { ws.style.setProperty('--term-h', clamp(h) + 'px'); handle.setAttribute('aria-valuenow', String(clamp(h))); };
+  const saved = +store.get('termH', '0');
+  if (saved) set(saved);
+  let y0 = 0, h0 = 0;
+  const move = (e) => set(h0 + (y0 - e.clientY));
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); ws.classList.remove('resizing'); store.set('termH', String(parseInt($('.term-card').getBoundingClientRect().height))); };
+  handle.addEventListener('pointerdown', (e) => { e.preventDefault(); y0 = e.clientY; h0 = $('.term-card').getBoundingClientRect().height; ws.classList.add('resizing'); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); });
+  handle.addEventListener('keydown', (e) => { if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return; e.preventDefault(); const h = $('.term-card').getBoundingClientRect().height + (e.key === 'ArrowUp' ? 24 : -24); set(h); store.set('termH', String(clamp(h))); });
+  handle.addEventListener('dblclick', () => { ws.style.removeProperty('--term-h'); store.set('termH', '0'); });
+})();
+
 $('.more-btn').onclick = (e) => { e.stopPropagation(); $('.ed-more').classList.toggle('open'); };
 $('.more-menu').addEventListener('click', (e) => { if (e.target.closest('.sz-down, .sz-up, .undo-btn, .redo-btn')) e.stopPropagation(); });
 // The menu on the left and Piraki's panel start hidden, so the code gets the whole width.
@@ -931,7 +975,9 @@ function routeInner() {
     home.hidden = true; ide.hidden = true; learnEl.hidden = false; app.classList.add('in-ide');
     state.codeLang = null; boo.close();
     phoneUi.screen('learn');
-    learn.route(location.pathname.replace(/^\/learn\/?/, '').split('/').filter(Boolean));
+    const parts = location.pathname.replace(/^\/learn\/?/, '').split('/').filter(Boolean);
+    if (!learnLoading) learnEl.classList.add('loading');
+    loadLearn().then((l) => { if (learnEl.hidden) return; l.route(parts); if (l.fresh) { l.fresh = false; applyTexts(); } }).catch(() => { learnLoading = null; location.reload(); });
     renderSwitches();
     return;
   }
@@ -1043,3 +1089,6 @@ function playIntro() {
 applyTexts();
 route();
 if (!home.hidden) playIntro();
+
+// Fetch the Learn section quietly once the page is idle, so opening a course is instant.
+setTimeout(() => { (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => loadLearn().catch(() => { learnLoading = null; })); }, 4000);

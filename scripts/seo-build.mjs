@@ -1,6 +1,6 @@
 // After "vite build": one real HTML page per address (so Google and GitHub Pages know every page),
 // plus sitemap.xml, robots.txt and 404.html.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { allRoutes, SITE, pageUrl } from '../src/seo.js';
 
@@ -9,6 +9,11 @@ const base = readFileSync(join(dist, 'index.html'), 'utf8');
 const attr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const routes = allRoutes();
 const today = new Date().toISOString().slice(0, 10);
+// Course pages: start downloading the Learn part together with the main script (faster first view).
+const assets = readdirSync(join(dist, 'assets'));
+const learnJs = assets.find((f) => /^learn-.*\.js$/.test(f));
+const learnCss = assets.find((f) => /^learn-.*\.css$/.test(f));
+const learnPreload = (learnJs ? `<link rel="modulepreload" href="/assets/${learnJs}" />` : '') + (learnCss ? `<link rel="preload" as="style" href="/assets/${learnCss}" />` : '');
 
 function pageFor(r) {
   const url = pageUrl(r.path);
@@ -27,6 +32,7 @@ function pageFor(r) {
   // The app replaces it the moment it starts, so visitors see the normal page.
   const h1 = attr(r.h1 || r.title.replace(/\s*\|\s*Boolani\s*$/, ''));
   h = h.replace('<div id="app"></div>', `<div id="app"><main class="seo-shell"><div class="seo-logo">B</div><h1>${h1}</h1><p>${attr(r.desc)}</p><nav>${links}</nav></main></div>`);
+  if (r.path.startsWith('/learn') && learnPreload) h = h.replace('</head>', `  ${learnPreload}\n</head>`);
   return h;
 }
 

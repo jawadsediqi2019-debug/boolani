@@ -432,3 +432,43 @@ html[lang='fa'] .path-meta { font-family: var(--ui-font); }
    People never see it (it is invisible and replaced as soon as the app starts), so the page
    goes straight from the dark background to the intro. */
 .seo-shell { position: fixed; inset: 0; opacity: 0; pointer-events: none; overflow: hidden; }
+
+/* ---------- Piraki tutor cards ---------- */
+.msg.tu .msg-body { padding: 11px 13px; }
+.tu-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.tu-head b { font-weight: 650; color: #eef0ff; }
+.tu-ln { flex: none; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px; border: 1px solid #3a3f86; background: #1b1e4a; color: #b9c2ff; font: 600 11.5px var(--code-font, ui-monospace, monospace); cursor: pointer; }
+.tu-ln:hover { background: #262a66; color: #fff; }
+.tu-step { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px !important; font-weight: 650; color: #dfe3ff; font-size: 13px; }
+.tu-step span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--grad); color: #fff; font-size: 11px; }
+.tu-q { padding: 8px 10px; border-radius: 9px; background: rgba(122, 162, 255, .08); border: 1px solid rgba(122, 162, 255, .22); color: #dbe2ff; }
+.tu-warn { padding: 7px 10px; border-radius: 9px; background: rgba(255, 184, 77, .07); border: 1px solid rgba(255, 184, 77, .25); }
+.tu-win { padding: 9px 11px; border-radius: 10px; background: rgba(61, 255, 168, .08); border: 1px solid rgba(61, 255, 168, .35); color: #c9ffe6; font-weight: 600; }
+.tu-sub { margin: 10px 0 4px !important; font: 700 11px var(--ui-font); letter-spacing: .05em; text-transform: uppercase; color: #8f98d6; }
+.tu-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+.tu-btn { height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid #353a7c; background: #171a40; color: #dfe2ff; font: 500 12.5px var(--ui-font); cursor: pointer; text-align: start; }
+.tu-btn:hover { border-color: #5a60c0; background: #1f2352; }
+.tu-btn:focus-visible, .tu-ln:focus-visible { outline: 2px solid #8fa6ff; outline-offset: 2px; }
+.tu-parts { margin: 6px 0 0 !important; }
+.tu-parts li { padding: 5px 8px; border-radius: 7px; background: rgba(255, 255, 255, .035); font-size: 13px; }
+.tu-plan { margin: 0 0 6px; padding-inline-start: 20px; display: grid; gap: 4px; font-size: 13.5px; }
+.tu-walk { list-style: none; margin: 8px 0 !important; padding: 0; display: grid; gap: 8px; }
+.tu-walk li { display: flex; gap: 8px; align-items: flex-start; }
+.tu-walk li > div { display: grid; gap: 2px; min-width: 0; }
+.tu-walk code, .tu-hits code { font: 12px var(--code-font, ui-monospace, monospace); color: #c8d0ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tu-walk span { font-size: 13px; color: #b8bee8; }
+.tu-hits { display: grid; gap: 5px; }
+.tu-hits > div { display: flex; gap: 8px; align-items: center; min-width: 0; }
+.tu-find { margin-top: 9px; padding: 9px 10px; border-radius: 10px; border: 1px solid #2b2f66; background: rgba(0, 0, 0, .12); }
+.tu-find.high { border-color: rgba(255, 110, 130, .4); }
+.tu-find.mid { border-color: rgba(255, 184, 77, .35); }
+.msg-body code { font-family: var(--code-font, ui-monospace, monospace); font-size: .92em; }
+.msg-body p code { padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, .07); }
+#learn.loading { min-height: 60vh; background: radial-gradient(circle at 50% 40%, rgba(122, 162, 255, .06), transparent 60%); }
+#learn.loading::after { content: ''; position: fixed; left: 50%; top: 45%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 3px solid rgba(122, 162, 255, .2); border-top-color: #8fa6ff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Keyboard users always see where they are (mouse clicks don't show the ring). */
+:where(a, button, [role="tab"], [tabindex], summary, select, input[type="checkbox"], input[type="radio"]):focus-visible { outline: 2px solid #8fa6ff; outline-offset: 2px; border-radius: 6px; }
+.boo-text:focus-visible { border-color: #8fa6ff; box-shadow: 0 0 0 2px rgba(143, 166, 255, .35); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

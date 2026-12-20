@@ -2,7 +2,7 @@
 // Pressing Stop (or an endless loop) simply terminates this worker.
 // Handles compiled C/C++ (WebAssembly) and JavaScript.
 import { WASI, WASIProcExit, Fd, ConsoleStdout } from '@bjorn3/browser_wasi_shim';
-import { makeReadLine } from './stdin.js';
+import { makeReadLine, makeReplayReadLine, seededRandom } from './stdin.js';
 import { runCSharp } from '../csharp/index.js';
 
 const post = (m) => postMessage(m);
@@ -63,9 +63,18 @@ function streamOut(stream) {
   return new ConsoleStdout((bytes) => out(dec.decode(bytes, { stream: true }), stream));
 }
 
-async function runWasm(wasmBytes, readLine) {
+async function runWasm(wasmBytes, readLine, frozenMs) {
   const fds = [new StdinFd(readLine), streamOut('out'), streamOut('err')];
   const wasi = new WASI(['program'], [], fds);
+  if (frozenMs) {
+    // Replays must see the same "now", or srand(time(NULL)) would pick new random numbers.
+    const real = wasi.wasiImport.clock_time_get;
+    wasi.wasiImport.clock_time_get = (id, precision, ptr) => {
+      if (id !== 0) return real(id, precision, ptr);
+      new DataView(wasi.inst.exports.memory.buffer).setBigUint64(ptr, BigInt(frozenMs) * 1000000n, true);
+      return 0;
+    };
+  }
   const module = await WebAssembly.compile(wasmBytes);
   const instance = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.wasiImport });
   try {
@@ -74,7 +83,7 @@ async function runWasm(wasmBytes, readLine) {
     post({ type: 'exit', code });
   } catch (e) {
     flush();
-    if (e instanceof Flood) return;
+    if (e instanceof Flood || (e && e.needInput)) return;
     if (e instanceof WASIProcExit) post({ type: 'exit', code: e.code });
     else post({ type: 'crash', message: String(e && e.message || e) });
   }
@@ -121,7 +130,7 @@ function runJs(code, readLine) {
     post({ type: 'exit', code: 0 });
   } catch (e) {
     flush();
-    if (e instanceof Flood) return;
+    if (e instanceof Flood || (e && e.needInput)) return;
     let lineNo = null, col = null;
     const m = /<anonymous>:(\d+):(\d+)/.exec(e && e.stack || '');
     if (m) { lineNo = Number(m[1]) - offset; col = Number(m[2]); }
@@ -130,22 +139,23 @@ function runJs(code, readLine) {
 }
 
 self.onmessage = async (e) => {
-  const { lang, wasm, code, sab } = e.data;
-  const rawRead = makeReadLine(sab, post);
+  const { lang, wasm, code, sab, replay } = e.data;
+  const rawRead = sab ? makeReadLine(sab, post) : makeReplayReadLine(replay.inputs, post);
+  if (replay) Math.random = seededRandom(replay.seed);
   const readLine = () => { flush(); return rawRead(); };
   try {
     if (lang === 'js') runJs(code, readLine);
     else if (lang === 'csharp' || lang === 'java') {
       let r;
-      try { r = runCSharp(code, { out: (text) => out(text), readLine }, lang); } catch (e) { if (e instanceof Flood) return; throw e; }
+      try { r = runCSharp(code, { out: (text) => out(text), readLine }, lang); } catch (e) { if (e instanceof Flood || (e && e.needInput)) return; throw e; }
       flush();
       if (r.problems) post({ type: 'cs-result', problems: r.problems });
       else post({ type: 'exit', code: 0 });
     }
-    else await runWasm(wasm, readLine);
+    else await runWasm(wasm, readLine, replay && replay.t0);
   } catch (err) {
     flush();
-    if (err instanceof Flood) return;
+    if (err instanceof Flood || (err && err.needInput)) return;
     post({ type: 'crash', message: String(err && err.message || err) });
   }
 };

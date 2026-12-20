@@ -4,6 +4,7 @@
 import { explain } from './helper/catalog.js';
 import { t, num } from './i18n.js';
 import { understand, wantsMore, detectLang, TALK } from './piraki/brain.js';
+import { route, chips as tuChips, cardHtml, tt } from './piraki/tutor.js';
 
 // Piraki — a small round robot with a ring around it (like a satellite), on a dark
 // rounded tile. One drawing is used everywhere (home, editor, Learn, Code Practice).
@@ -227,6 +228,7 @@ const CHIPS = [
   { intent: 'loop', ico: '<path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>', en: 'Show a loop example', tr: 'Döngü örneği göster', fa: 'یک مثال حلقه نشان بده' },
 ]
 
+
 const LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', js: 'JavaScript', csharp: 'C#', java: 'Java' };
 
 // A short tour of what the student's code does.
@@ -291,10 +293,11 @@ function esc(s) {
 }
 
 // ---------------- The panel ----------------
-export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix, reveal }) {
+export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix, reveal, getCursorLine = () => 1 }) {
   const fab = document.createElement('button');
   fab.className = 'boo-fab';
   fab.innerHTML = `${BEAR_SVG}<span class="boo-badge" hidden></span>`;
+  fab.setAttribute('aria-label', 'Piraki, your coding tutor');
   root.appendChild(fab);
 
   const panel = document.createElement('section');
@@ -349,9 +352,14 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     input.value = '';
     if (busy) return;
     messages.push({ type: 'user', text });
-    // Piraki answers in the language you write in (English, Turkish or Persian).
+    // First the tutor: errors, lines, logic, programs and programming ideas.
+    const tu = route(text, { code: getCode(), lang: getCodeLang(), problems, cursor: getCursorLine() });
+    if (tu) { think(text, () => addTu(tu)); return; }
+    // Otherwise small talk, in the language you write in (English, Turkish or Persian).
     const lang = detectLang(text, getUi());
     const intent = wantsMore(text) && lastIntent && TALK[lastIntent] ? lastIntent : understand(text).intent;
+    // A real question Piraki does not know yet: say so honestly and show what it can teach.
+    if (intent === 'unknown' && /\?|\b(how|what|why|when|which|can|write|make|explain)\b|nasıl|neden|nedir|چطور|چرا|چیست/i.test(text)) { think(text, () => addTu({ type: 'tu', kind: 'ideas', miss: true })); return; }
     think(text, () => respond(intent, lang, true));
   };
 
@@ -370,6 +378,16 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
       then();
     }, ms);
   }
+  function addTu(m) {
+    lastIntent = null;
+    messages.push(m);
+    render();
+    const last = msgsEl.lastElementChild;
+    if (last) msgsEl.scrollTop = last.offsetTop - msgsEl.offsetTop - 8;
+    if (m.kind === 'line') reveal({ line: m.n, col: 1, endLine: m.n, endCol: 1 });
+    if (m.kind === 'hint') reveal(m.p);
+  }
+  const ctx = () => ({ ui: getUi(), getCode, getCodeLang, getLine });
   let chat = 0;
   const pick = (list, ui) => { const l = list[ui] || list.en; return l[chat % l.length]; };
 
@@ -463,7 +481,8 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     input.placeholder = t(ui, 'askBoo');
     panel.querySelector('.boo-hello').textContent = t(ui, 'booHello');
     panel.classList.toggle('chatting', messages.length > 1);
-    chipsEl.innerHTML = CHIPS.map((c) => `<button data-intent="${c.intent}"><svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true">${c.ico}</svg>${esc(c[ui] || c.en)}</button>`).join('');
+    chipsEl.innerHTML = tuChips(problems, ui).map((c) => `<button data-tu-chip="${c.tu}"><svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true">${c.ico}</svg>${esc(c.label)}</button>`).join('');
+    const off = Math.max(0, messages.length - 30);
     msgsEl.innerHTML = messages
       .slice(-30)
       .map((m, i) => {
@@ -479,9 +498,10 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
         else if (m.type === 'problem') body = problemHtml(m.index, ui);
         else if (m.type === 'tour') body = codeTour(getCode(), getCodeLang(), L);
         else if (m.type === 'note') body = `<p>${esc(t(ui, m.key))}</p>`;
+        else if (m.type === 'tu') { try { body = cardHtml(m, i + off, ctx()); } catch (err) { console.warn(err); body = `<p>${esc(tt(ui, 'noCode'))}</p>`; } }
         if (m.lead) body = `<p class="lead">${esc(m.lead)}</p>` + body;
         if (m.follow) body += `<p class="follow">${esc(m.follow)}</p>`;
-        return `<div class="msg boo ${m.type === 'talk' && m.intent === 'hello' && i === 0 && messages.length <= 30 ? 'hello' : ''}"><div class="msg-av">${BEAR_SVG}</div><div class="msg-body" dir="auto">${body}</div></div>`;
+        return `<div class="msg boo ${m.type === 'tu' ? 'tu' : ''} ${m.type === 'talk' && m.intent === 'hello' && i === 0 && messages.length <= 30 ? 'hello' : ''}"><div class="msg-av">${BEAR_SVG}</div><div class="msg-body" dir="auto">${body}</div></div>`;
       })
       .join('');
     // Show a mistake card from its top (so the Wrong/Right boxes are visible); otherwise scroll to the newest message.
@@ -503,6 +523,23 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.tuLine) { const n = +b.dataset.tuLine; reveal({ line: n, col: 1, endLine: n, endCol: 1 }); return; }
+    if (b.dataset.tuChip) {
+      if (busy) return;
+      const label = b.textContent.trim();
+      messages.push({ type: 'user', text: label });
+      const k = b.dataset.tuChip;
+      const src = getCode();
+      const m = !src.trim() && k !== 'ideas' ? { type: 'tu', kind: 'empty' }
+        : k === 'err' ? (problems.length ? { type: 'tu', kind: 'hint', p: problems[0], level: 1 } : { type: 'tu', kind: 'review' })
+        : k === 'line' ? { type: 'tu', kind: 'line', n: getCursorLine() }
+        : k === 'logic' ? { type: 'tu', kind: 'review' }
+        : k === 'walk' ? { type: 'tu', kind: 'walk' }
+        : { type: 'tu', kind: 'ideas' };
+      think(label, () => addTu(m));
+      return;
+    }
+    if (b.dataset.tu) { tuAction(b); return; }
     if (b.dataset.intent) {
       if (busy) return;
       const label = b.textContent.trim();
@@ -522,6 +559,54 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     }
   });
 
+  // Buttons inside the tutor cards.
+  function tuAction(b) {
+    const act = b.dataset.tu;
+    const m = messages[+b.dataset.i];
+    if (act === 'more' && m) { m.level = Math.min(2, m.level + 1); render(); return; }
+    if (act === 'fix' && m) {
+      // The last rung: the Wrong / Right boxes with the fix button.
+      const idx = problems.findIndex((p) => p.id === m.p.id && p.line === m.p.line);
+      const k = idx >= 0 ? idx : problems.findIndex((p) => p.id === m.p.id);
+      if (k >= 0) { m.helped = true; messages.push({ type: 'problem', index: k }); render(); reveal(problems[k]); }
+      else { messages.push({ type: 'tu', kind: 'own-fix' }); render(); }
+      return;
+    }
+    if (act === 'line-prev' || act === 'line-next') {
+      if (!m) return;
+      const lines = getCode().split('\n');
+      let n = m.n;
+      do { n += act === 'line-next' ? 1 : -1; } while (n > 1 && n < lines.length && !lines[n - 1].trim());
+      messages.push({ type: 'tu', kind: 'line', n: Math.max(1, Math.min(lines.length, n)) });
+      addTuRender();
+      return;
+    }
+    if (act === 'find-more' && m) { m.levels = m.levels || {}; const k = +b.dataset.k; m.levels[k] = (m.levels[k] || 1) + 1; render(); return; }
+    if (act === 'review-all' && m) { m.all = true; render(); return; }
+    if (act === 'prog-more' && m) { m.level++; render(); return; }
+    if (act === 'prog-full' && m) { m.level = 99; render(); return; }
+    if (act === 'simpler' && m) { m.simple = true; render(); return; }
+    if (act === 'copy' && m) {
+      const pre = b.closest('.msg-body').querySelector('pre.boo-code:last-of-type');
+      if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(() => { b.textContent = tt(getUi(), 'copied'); }, () => {});
+      return;
+    }
+    if (act === 'concept' || act === 'program') {
+      if (busy) return;
+      const label = b.textContent.trim();
+      messages.push({ type: 'user', text: label });
+      const msg = act === 'concept' ? { type: 'tu', kind: 'concept', id: b.dataset.id, lang: getCodeLang() } : { type: 'tu', kind: 'program', id: b.dataset.id, level: 0, lang: getCodeLang() };
+      think(label, () => addTu(msg));
+    }
+  }
+  function addTuRender() {
+    render();
+    const m = messages[messages.length - 1];
+    const last = msgsEl.lastElementChild;
+    if (last) msgsEl.scrollTop = last.offsetTop - msgsEl.offsetTop - 8;
+    if (m && m.kind === 'line') reveal({ line: m.n, col: 1, endLine: m.n, endCol: 1 });
+  }
+
   function showProblem(index) {
     if (!problems[index]) return;
     // Replace the last problem card instead of stacking many.
@@ -538,7 +623,11 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     render,
     showProblem,
     setProblems(list) {
+      // A student who got a hint and then fixed the error alone deserves to hear it.
+      const gone = messages.filter((m) => m.type === 'tu' && m.kind === 'hint' && !m.helped && !m.praised && !list.some((p) => p.id === m.p.id));
+      const sameLang = gone.length && gone.every((m) => m.p.lang === undefined || m.p.lang === getCodeLang());
       problems = list;
+      if (gone.length && sameLang) { gone.forEach((m) => { m.praised = true; }); messages.push({ type: 'tu', kind: 'own-fix' }); }
       // Cards pointing at problems that no longer exist become a "no mistakes" note.
       messages = messages.map((m) => (m.type === 'problem' && !problems[m.index] ? { type: 'answer', intent: 'mistakesNone' } : m));
       render();

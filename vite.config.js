@@ -15,5 +15,5 @@ export default defineConfig({
   preview: { headers: isolation },
   optimizeDeps: { exclude: ['@yowasp/clang', 'pyodide'] },
   worker: { format: 'es' },
-  build: { target: 'es2022', chunkSizeWarningLimit: 4000 },
+  build: { target: ['es2020', 'safari15', 'chrome90', 'firefox90', 'edge90'], chunkSizeWarningLimit: 4000 },
 });

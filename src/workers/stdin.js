@@ -39,3 +39,26 @@ export function writeEOF(sab) {
   Atomics.store(ctrl, 0, 2);
   Atomics.notify(ctrl, 0);
 }
+
+// ---------- Fallback when the browser has no SharedArrayBuffer ----------
+// (some Safari versions, in-app browsers, private windows, school proxies.)
+// The program runs with the lines typed so far. When it wants one more, it stops;
+// the page asks the student, then runs the program again from the start with one more line
+// and hides the output that is already on the screen. Same result, no shared memory needed.
+export class NeedMoreInput extends Error { constructor() { super('need more input'); this.needInput = true; } }
+export function makeReplayReadLine(inputs, post) {
+  let i = 0, asked = false;
+  const read = function readLine() {
+    if (i < inputs.length) return inputs[i++];
+    if (!asked) { asked = true; post({ type: 'need-input', replay: true }); }
+    throw new NeedMoreInput();
+  };
+  read.paused = () => asked;
+  return read;
+}
+
+// The same "random" numbers on every replay (so a guessing game keeps its secret number).
+export function seededRandom(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}

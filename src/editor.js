@@ -8,16 +8,25 @@ import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, undoD
 import { bracketMatching, indentOnInput, syntaxHighlighting, HighlightStyle, StreamLanguage, indentUnit, indentRange } from '@codemirror/language';
 import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, completeAnyWord, acceptCompletion, completionStatus } from '@codemirror/autocomplete';
 import { COMPLETIONS } from './examples.js';
+import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
-import { cpp } from '@codemirror/lang-cpp';
-import { python } from '@codemirror/lang-python';
-import { javascript } from '@codemirror/lang-javascript';
-import { java } from '@codemirror/lang-java';
-import { csharp } from '@codemirror/legacy-modes/mode/clike';
 
-const languageFor = (id) => ({
-  c: cpp(), cpp: cpp(), python: python(), js: javascript(), csharp: StreamLanguage.define(csharp), java: java(),
-}[id]);
+// Syntax colors for each language load only when that language is opened (smaller first download).
+const LANG_LOADERS = {
+  c: () => import('@codemirror/lang-cpp').then((m) => m.cpp()),
+  cpp: () => import('@codemirror/lang-cpp').then((m) => m.cpp()),
+  python: () => import('@codemirror/lang-python').then((m) => m.python()),
+  js: () => import('@codemirror/lang-javascript').then((m) => m.javascript()),
+  java: () => import('@codemirror/lang-java').then((m) => m.java()),
+  csharp: () => import('@codemirror/legacy-modes/mode/clike').then((m) => StreamLanguage.define(m.csharp)),
+};
+const langReady = {}, langLoading = {};
+function loadLanguage(id) {
+  if (!LANG_LOADERS[id]) return Promise.resolve([]);
+  if (!langLoading[id]) langLoading[id] = LANG_LOADERS[id]().then((ext) => (langReady[id] = ext), () => { delete langLoading[id]; return []; });
+  return langLoading[id];
+}
+const languageFor = (id) => langReady[id] || null;
 
 // Colors: a calm, professional dark theme (in the spirit of VS Code, tuned for Boolani).
 const highlight = HighlightStyle.define([
@@ -25,7 +34,7 @@ const highlight = HighlightStyle.define([
   { tag: [t.typeName, t.standard(t.typeName), t.className], color: '#4ec9b0' },
   { tag: [t.string, t.special(t.string), t.character], color: '#ce9178' },
   { tag: [t.number, t.bool, t.null], color: '#b5cea8' },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: '#6a7394', fontStyle: 'italic' },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: '#8089ad', fontStyle: 'italic' },
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#dcdcaa' },
   { tag: [t.processingInstruction, t.meta], color: '#c586c0' },
   { tag: [t.operator], color: '#d4d4d4' },
@@ -205,13 +214,13 @@ export function createEditor(parent, { onChange, onWhy, onRun, onCursor = () => 
   const makeExtensions = () => [
         lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(),
         indentOnInput(), bracketMatching(), closeBrackets(), rectangularSelection(), highlightActiveLine(),
-        indentUnit.of('    '),
+        indentUnit.of('    '), highlightSelectionMatches(), EditorView.contentAttributes.of({ 'aria-label': 'Code editor', 'aria-multiline': 'true' }), search({ top: true }),
         autocompletion({ override: [wordSource, completeAnyWord], activateOnTyping: true, maxRenderedOptions: 8, icons: false }),
         keymap.of([
           ...completionKeymap.filter((k) => k.key !== 'Enter'),
           { key: 'Tab', run: (v) => (completionStatus(v.state) === 'active' ? acceptCompletion(v) : false) },
           { key: 'Mod-Enter', run: () => { onRun(); return true; } },
-          ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab,
+          ...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab,
         ]),
         syntaxHighlighting(highlight), theme, langComp.of(currentLang), phComp.of(currentPh), problemField, guideField,
         EditorView.updateListener.of((u) => {
@@ -260,7 +269,12 @@ export function createEditor(parent, { onChange, onWhy, onRun, onCursor = () => 
       view.focus();
       return !changes.empty;
     },
-    setLanguage(id) { langId = id; currentLang = languageFor(id) || []; view.dispatch({ effects: langComp.reconfigure(currentLang) }); },
+    setLanguage(id) {
+      langId = id;
+      currentLang = languageFor(id) || [];
+      view.dispatch({ effects: langComp.reconfigure(currentLang) });
+      if (!languageFor(id)) loadLanguage(id).then((ext) => { if (langId === id) { currentLang = ext; view.dispatch({ effects: langComp.reconfigure(ext) }); } });
+    },
     // showWhy: the little "Why?" tabs only appear after Run. While typing, only the red boxes show.
     setProblems(problems, label, showWhy = false) {
       whyLabel = label || whyLabel;

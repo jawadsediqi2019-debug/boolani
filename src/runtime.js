@@ -1,14 +1,24 @@
 // Starts, talks to, and stops the language engines (all running in the browser).
 import { STDIN_BYTES, writeLine, writeEOF } from './workers/stdin.js';
+import EXEC_URL from './workers/exec.worker.js?worker&url';
 import { analyzeC } from './helper/c.js';
 import { analyzePythonSyntax, analyzePythonRuntime } from './helper/python.js';
-import { checkJs, analyzeJsRuntime } from './helper/js.js';
+// The JavaScript checker (with its parser) loads only when JavaScript is used.
+let jsHelper = null;
+const loadJs = () => (jsHelper ||= import('./helper/js.js'));
 import { checkCSharp, checkJava } from './csharp/index.js';
 
 const MAX_BUSY_MS = 8000;        // running this long without asking for input = probably endless
 const MAX_OUTPUT_CHARS = 200000; // printing this much = probably an endless loop
 
 let nextId = 1;
+
+// A fresh worker for every run. Each one gets its own address (?n=…): Safari refuses to start a
+// second module worker from the same address after the first one was stopped.
+let workerCount = 0;
+function newExecWorker() {
+  return new Worker(`${EXEC_URL}${EXEC_URL.includes('?') ? '&' : '?'}n=${++workerCount}`, { type: 'module' });
+}
 
 function loopLine(code) {
   const lines = code.split('\n');
@@ -75,7 +85,7 @@ export class Engines {
 
   // Live check while typing: returns a list of problems (may be empty).
   async check(lang, code) {
-    if (lang === 'js') return checkJs(code);
+    if (lang === 'js') return (await loadJs()).checkJs(code);
     if (lang === 'csharp') return checkCSharp(code);
     if (lang === 'java') return checkJava(code);
     if (lang === 'python') {
@@ -93,12 +103,12 @@ export class Engines {
   // Run a program. `h` = { onStatus, onOutput, onNeedInput, onProblems, onExit }
   async run(lang, code, h) {
     this.stop(true);
-    if (typeof SharedArrayBuffer === 'undefined' || !self.crossOriginIsolated) {
-      h.onExit({ unsupported: true });
-      return;
-    }
-    const sab = new SharedArrayBuffer(8 + STDIN_BYTES);
-    const run = { lang, code, sab, h, waiting: false, busy: 0, chars: 0, done: false, worker: null, kind: null };
+    // Live input needs SharedArrayBuffer. Browsers without it (older Safari, in-app browsers…)
+    // still run everything: the program is replayed with the typed lines (see workers/stdin.js).
+    const live = typeof SharedArrayBuffer !== 'undefined' && self.crossOriginIsolated;
+    const sab = live ? new SharedArrayBuffer(8 + STDIN_BYTES) : null;
+    const replay = live ? null : { inputs: [], seed: (Math.random() * 2 ** 31) | 0, t0: Date.now(), skip: 0, shown: 0, paused: false };
+    const run = { lang, code, sab, replay, h, waiting: false, busy: 0, chars: 0, done: false, worker: null, kind: null };
     this.current = run;
 
     const finish = (info) => {
@@ -114,16 +124,36 @@ export class Engines {
     run.handle = (msg) => {
       if (run.done) return true;
       switch (msg.type) {
-        case 'out':
-          run.chars += msg.text.length;
-          h.onOutput(msg.text, msg.stream);
+        case 'out': {
+          let text = msg.text;
+          if (run.replay) {
+            if (run.replay.paused) return true; // output after the pause belongs to a run that is thrown away
+            const d = Math.min(run.replay.skip, text.length); // already on the screen from the last replay
+            text = text.slice(d); run.replay.skip -= d;
+            run.replay.shown += text.length;
+            if (!text) return true;
+          }
+          run.chars += text.length;
+          h.onOutput(text, msg.stream);
           if (run.chars > MAX_OUTPUT_CHARS) this._endless(run);
           return true;
-        case 'need-input': run.waiting = true; h.onNeedInput(); return true;
+        }
+        case 'need-input':
+          run.waiting = true;
+          if (run.replay) {
+            run.replay.paused = true;
+            if (run.worker) { run.worker.terminate(); run.worker = null; }
+          }
+          h.onNeedInput();
+          return true;
+        case 'py-paused':
+          run.pyIdle = true;
+          if (run.pendingLaunch) { run.pendingLaunch = false; clearTimeout(run.idleTimer); run.launch(); }
+          return true;
         case 'flood': this._endless(run); return true;
         case 'exit': finish({ code: msg.code }); return true;
         case 'crash': h.onProblems([runtimeCrash(msg.message, lang, code)]); finish({ crashed: true }); return true;
-        case 'js-error': h.onProblems(analyzeJsRuntime(msg, code)); finish({ crashed: true }); return true;
+        case 'js-error': loadJs().then((m) => { h.onProblems(m.analyzeJsRuntime(msg, code)); finish({ crashed: true }); }); return true;
         case 'cs-result': h.onProblems(msg.problems); finish({ crashed: true }); return true;
         case 'py-result': {
           const r = msg.result;
@@ -169,27 +199,47 @@ export class Engines {
           h.onProblems(problems); finish({ blocked: true }); return;
         }
         h.onProblems(problems); // warnings only
-        run.worker = new Worker(new URL('./workers/exec.worker.js', import.meta.url), { type: 'module' });
+        run.worker = newExecWorker();
         run.worker.onmessage = (e) => run.handle(e.data);
         run.worker.onerror = (e) => { h.onProblems([runtimeCrash(e.message || 'error', lang, code)]); finish({ crashed: true }); };
         h.onStatus('running');
         run.started = true; run.busy = 0; last = performance.now();
-        run.worker.postMessage({ lang, wasm: r.wasm, sab });
+        run.launch = () => {
+          if (!run.worker) { run.worker = newExecWorker(); run.worker.onmessage = (e) => run.handle(e.data); run.worker.onerror = (e) => { h.onProblems([runtimeCrash(e.message || 'error', lang, code)]); finish({ crashed: true }); }; }
+          run.worker.postMessage({ lang, wasm: r.wasm, sab, replay: run.replay && { inputs: run.replay.inputs, seed: run.replay.seed, t0: run.replay.t0 } });
+        };
+        run.launch();
       } else if (lang === 'js' || lang === 'csharp' || lang === 'java') {
-        const problems = lang === 'js' ? checkJs(code) : lang === 'java' ? checkJava(code) : checkCSharp(code);
+        const problems = lang === 'js' ? (await loadJs()).checkJs(code) : lang === 'java' ? checkJava(code) : checkCSharp(code);
+        if (run.done) return;
         h.onProblems(problems);
         if (problems.some((p) => p.severity === 'error')) { finish({ blocked: true }); return; }
-        run.worker = new Worker(new URL('./workers/exec.worker.js', import.meta.url), { type: 'module' });
+        run.worker = newExecWorker();
         run.worker.onmessage = (e) => run.handle(e.data);
         h.onStatus('running');
         run.started = true; run.busy = 0; last = performance.now();
-        run.worker.postMessage({ lang, code, sab });
+        run.launch = () => {
+          if (!run.worker) { run.worker = newExecWorker(); run.worker.onmessage = (e) => run.handle(e.data); }
+          run.worker.postMessage({ lang, code, sab, replay: run.replay && { inputs: run.replay.inputs, seed: run.replay.seed } });
+        };
+        run.launch();
       } else if (lang === 'python') {
         run.kind = 'python';
         h.onStatus('running');
         const w = this._worker('python');
         run.started = true; run.busy = 0; last = performance.now();
-        w.postMessage({ id: nextId++, cmd: 'run', code, sab });
+        run.launch = () => {
+          // A replay waits until Python has finished the run before (a moment). If that run is stuck
+          // (a loop that swallows the pause), restart the Python engine.
+          if (run.replay && run.replay.inputs.length && !run.pyIdle) {
+            if (!run.pendingLaunch) { run.pendingLaunch = true; run.idleTimer = setTimeout(() => { if (run.pendingLaunch && !run.done) { run.pendingLaunch = false; this._killPythonIfNeeded(run); run.pyIdle = true; run.launch(); } }, 2500); }
+            return;
+          }
+          run.pyIdle = false;
+          this._worker('python').postMessage({ id: nextId++, cmd: 'run', code, sab, replay: run.replay && { inputs: run.replay.inputs, seed: run.replay.seed } });
+        };
+        void w;
+        run.launch();
       }
     } catch (err) {
       h.onProblems([runtimeCrash(String(err && err.message || err), lang, code)]);
@@ -220,13 +270,21 @@ export class Engines {
     const run = this.current;
     if (!run || run.done) return;
     run.waiting = false;
+    if (run.replay) {
+      // Run it again from the start with one more line; hide what is already on the screen.
+      run.replay.inputs.push(text);
+      run.replay.skip = run.replay.shown; // shown = everything printed so far (it stays the running total)
+      run.replay.paused = false;
+      run.launch();
+      return;
+    }
     writeLine(run.sab, text);
   }
 
   stop(silent = false) {
     const run = this.current;
     if (!run || run.done) return;
-    writeEOF(run.sab);
+    if (run.sab) writeEOF(run.sab);
     this._killPythonIfNeeded(run);
     run.finish({ stopped: !silent });
   }

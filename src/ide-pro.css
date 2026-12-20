@@ -54,7 +54,7 @@ body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: n
 /* Layout with named areas. The menu on the left and Piraki on the right are hidden at first;
    the student opens them with the menu button and Piraki's icon, so the code gets all the space. */
 #ide .workspace { display: grid; gap: 10px; padding: 10px; --side: 236px; --pk: 330px;
-  grid-template-rows: minmax(0, 1fr) clamp(170px, 32vh, 330px);
+  grid-template-rows: minmax(0, 1fr) var(--term-h, clamp(170px, 32vh, 330px));
   grid-template-columns: var(--side) minmax(0, 1fr) var(--pk); grid-template-areas: "side ed pk" "side term pk"; }
 #ide .ide-side { grid-area: side; }
 #ide .editor-card { grid-area: ed; }
@@ -181,7 +181,7 @@ body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: n
 #ide .ex-menu { background: #13152f; border-color: #2b2e5e; border-radius: 12px; }
 #ide .ex-menu button { border-radius: 8px; }
 #ide .ex-menu button:hover { background: #20234a; }
-.ed-foot { flex: none; display: flex; align-items: center; height: 30px; padding: 0 14px; border-top: 1px solid var(--ide-border); font: 12px var(--ui-font); color: #6d729a; }
+.ed-foot { flex: none; display: flex; align-items: center; height: 30px; padding: 0 14px; border-top: 1px solid var(--ide-border); font: 12px var(--ui-font); color: #8d92bb; }
 #ide .editor-card { display: flex; flex-direction: column; }
 #ide .editor-host { flex: 1; min-height: 0; }
 
@@ -317,3 +317,48 @@ body[data-screen='ide'] .aurora, body[data-screen='ide'] .gridfloor { display: n
   #ide .ed-tab-main { padding-inline-start: 9px; }
 }
 @media (max-width: 760px) { #ide .side-toggle { display: none; } }
+/* While chatting, the tutor's suggestions sit in one scrollable row, so the answers get the room. */
+#ide .boo-panel.chatting .boo-chips { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding: 8px 12px !important; }
+#ide .boo-panel.chatting .boo-chips::-webkit-scrollbar { display: none; }
+#ide .boo-panel.chatting .boo-chips button { flex: none; white-space: nowrap; }
+
+/* Drag handle on top of the terminal */
+#ide .term-card { position: relative; }
+.term-resize { position: absolute; left: 0; right: 0; top: 0; height: 9px; cursor: ns-resize; z-index: 3; }
+.term-resize::after { content: ''; position: absolute; left: 50%; top: 2px; width: 44px; height: 4px; margin-left: -22px; border-radius: 3px; background: #3a3f7a; opacity: 0; transition: opacity .15s; }
+.term-card:hover .term-resize::after, .term-resize:focus-visible::after, .resizing .term-resize::after { opacity: 1; }
+.term-resize:focus-visible { outline: none; }
+#ide .workspace.resizing { user-select: none; cursor: ns-resize; }
+@media (max-width: 900px) { .term-resize { display: none; } }
+
+/* Compile vs runtime labels in the terminal */
+.err-kind { display: inline-block; margin-inline-end: 6px; padding: 1px 7px; border-radius: 6px; font: 700 10.5px var(--ui-font); letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
+.err-kind.compile { background: rgba(255, 184, 77, .14); color: #ffcf85; border: 1px solid rgba(255, 184, 77, .4); }
+.err-kind.runtime { background: rgba(255, 92, 120, .14); color: #ff9aae; border: 1px solid rgba(255, 92, 120, .4); }
+
+/* Keyboard shortcuts window */
+.keys-dlg { padding: 0; border: 1px solid #2c3070; border-radius: 16px; background: #10122e; color: #e6e8ff; max-width: min(520px, 92vw); box-shadow: 0 30px 80px rgba(0, 0, 0, .6); }
+.keys-dlg::backdrop { background: rgba(5, 6, 20, .6); backdrop-filter: blur(3px); }
+.keys-box { padding: 16px 18px 18px; }
+.keys-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 15px; }
+.keys-dlg table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+.keys-dlg td { padding: 7px 4px; border-top: 1px solid #1f2250; }
+.keys-dlg td:first-child { white-space: nowrap; padding-inline-end: 16px; }
+.keys-dlg kbd { display: inline-block; padding: 2px 7px; border-radius: 6px; border: 1px solid #3a3f86; border-bottom-width: 2px; background: #181b44; font: 12px var(--code-font); color: #cfd6ff; }
+/* Find / replace bar */
+#ide .cm-panels { background: #12143a; color: #dfe2ff; border-color: #262a62 !important; }
+#ide .cm-panel.cm-search { padding: 6px 10px; font: 13px var(--ui-font); }
+#ide .cm-panel.cm-search input, #ide .cm-panel.cm-search button { background: #1a1d48; color: #e6e8ff; border: 1px solid #343a80; border-radius: 6px; padding: 3px 8px; font: inherit; }
+#ide .cm-panel.cm-search label { font-size: 12.5px; }
+#ide .cm-searchMatch { background: rgba(255, 210, 90, .22); outline: 1px solid rgba(255, 210, 90, .5); }
+#ide .cm-searchMatch-selected { background: rgba(255, 210, 90, .45); }
+#ide .cm-selectionMatch { background: rgba(122, 162, 255, .18); }
+/* Tablets in a lesson: the top bar has a back button and a lesson picker too, so make room. */
+@media (max-width: 960px) and (min-width: 761px) {
+  #ide.practicing .ide-bar .logo-text, #ide.practicing .status-chip .status-text { display: none; }
+  #ide.practicing .status-chip { padding: 0 9px; }
+}
+@media (max-width: 860px) and (min-width: 761px) {
+  #ide .ide-bar .logo-text { display: none; }
+  #ide .signin-btn { display: none; }
+}

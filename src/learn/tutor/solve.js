@@ -31,11 +31,12 @@ function readNumber(raw) {
   if ((m = new RegExp(`([0-9A-Fa-f]+(?:\\.[0-9A-Fa-f]+)?)([${SUBS}]+)`).exec(raw))) return { s: m[1].toUpperCase(), b: +[...m[2]].map((c) => SUBS.indexOf(c)).join(''), at: m.index, len: m[0].length };
   if ((m = /\b([0-9a-f]+(?:\.[0-9a-f]+)?)_(\d{1,2})\b/i.exec(raw))) return { s: m[1].toUpperCase(), b: +m[2], at: m.index, len: m[0].length };
   // a plain token: digits, or hex-looking with at least one digit
-  const toks = [...raw.matchAll(/(?<![\w.])(-?[0-9][0-9a-f]*(?:\.[0-9a-f]+)?|[a-f]*[0-9][0-9a-f]*)(?![\w.])/gi)];
+  // (no "look-behind" in these patterns: older Safari cannot read it, and the whole site would stop)
+  const toks = [...raw.matchAll(/(^|[^\w.])(-?[0-9][0-9a-f]*(?:\.[0-9a-f]+)?|[a-f]*[0-9][0-9a-f]*)(?![\w.])/gi)];
   for (const t of toks) {
-    const s = t[1].toUpperCase();
+    const s = t[2].toUpperCase();
     if (/^\d+$/.test(s) && +s <= 1 && toks.length > 1) continue; // "1 to 10" etc.
-    return { s, b: null, at: t.index, len: t[0].length };
+    return { s, b: null, at: t.index + t[1].length, len: t[0].length - t[1].length };
   }
   return null;
 }
@@ -131,7 +132,7 @@ export function solveConversion(raw) {
 
 // ----------------------------------------------------------------- binary arithmetic
 export function solveBinaryMath(raw) {
-  const m = /(?<![\w.])([01]{2,})\s*([+\-−*×x])\s*([01]{2,})(?![\w.])/.exec(raw.replace(/\btimes\b/g, '*').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-'));
+  const m = /(?:^|[^\w.])([01]{2,})\s*([+\-−*×x])\s*([01]{2,})(?![\w.])/.exec(raw.replace(/\btimes\b/g, '*').replace(/\bplus\b/g, '+').replace(/\bminus\b/g, '-'));
   if (!m) return null;
   const [, a, op, b] = m;
   if (/[+]/.test(op)) {
