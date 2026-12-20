@@ -50,27 +50,24 @@ html[dir='rtl'] .arr { transform: scaleX(-1); display: inline-block; }
 
 /* ---- Piraki in the hero ---- */
 .h-bot { position: relative; height: 480px; }
-.hb-orbit { position: absolute; left: 4%; right: 4%; top: 30%; height: 44%; border-radius: 50%; border: 1.5px solid rgba(140, 110, 255, .35); transform: rotate(-12deg);
-  box-shadow: 0 0 30px rgba(110, 90, 255, .15); }
-.hb-orbit::after { content: ''; position: absolute; left: 12%; bottom: 6%; width: 7px; height: 7px; border-radius: 50%; background: #b9a8ff; box-shadow: 0 0 12px 3px rgba(150, 120, 255, .8); }
-.hb-robot { position: absolute; left: 50%; top: 5%; width: 330px; height: 310px; transform: translateX(-50%); animation: hb-float 5s ease-in-out infinite; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.hb-robot .hero-bot { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 26px 40px rgba(50, 70, 255, .38)) drop-shadow(0 0 30px rgba(120, 160, 255, .18)); transition: transform .3s; }
-.hb-robot:hover .hero-bot { transform: scale(1.02); }
+.hb-robot { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hb-robot .hero-bot { width: 100%; height: 100%; overflow: visible; }
+/* the head floats above the platform; the platform glow breathes with it */
+.hero-bot .hb-float { animation: hb-float 5s ease-in-out infinite; }
+@keyframes hb-float { 50% { transform: translateY(-12px); } }
+.hero-bot .hb-pad-ring { animation: hb-pad 5s ease-in-out infinite; }
+@keyframes hb-pad { 50% { opacity: .65; } }
+.hero-bot .hb-head { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .3s; }
+.hb-robot:hover .hb-head { transform: scale(1.02); }
 /* eyes: open happy arcs; a blink squashes them to a closed line */
-.hero-bot .hb-eye { transform-box: fill-box; transform-origin: 50% 85%; transition: transform .09s ease-in; }
-.hb-robot.blink .hb-eye { transform: scaleY(.1); }
+.hero-bot .hb-eye { transform-box: fill-box; transform-origin: 50% 90%; transition: transform .09s ease-in; }
+.hb-robot.blink .hb-eye { transform: scaleY(.12); }
 .hero-bot .hb-ring { animation: hb-ring 3s ease-in-out infinite; }
-@keyframes hb-ring { 50% { opacity: .55; } }
+@keyframes hb-ring { 50% { opacity: .6; } }
 /* clicked: a happy little bounce */
-.hb-robot.happy .hero-bot { animation: hb-boop .9s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes hb-boop { 0% { transform: scale(1); } 18% { transform: scale(1.06, .93) translateY(6px); } 45% { transform: scale(.97, 1.04) translateY(-12px) rotate(-3deg); } 70% { transform: translateY(0) rotate(2deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .hb-robot.happy .hero-bot { animation: none; } }
-@keyframes hb-float { 50% { transform: translate(-50%, -10px); } }
-.hb-pad { position: absolute; left: 50%; bottom: 34px; width: 250px; height: 54px; transform: translateX(-50%); border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(90, 150, 255, .55), rgba(70, 90, 255, .18) 60%, transparent 100%); }
-.hb-pad::before { content: ''; position: absolute; inset: 10px 30px; border-radius: 50%; border: 2px solid rgba(140, 200, 255, .7); box-shadow: 0 0 18px rgba(100, 180, 255, .7), inset 0 0 14px rgba(100, 180, 255, .5); }
-.hb-pad::after { content: ''; position: absolute; left: 22px; right: 22px; top: 32px; height: 26px; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(180deg, #1a1d3c, #0c0d20); border: 1px solid rgba(140, 140, 255, .2); border-top: 0; z-index: -1; }
-.hb-pad i { position: absolute; left: 50%; bottom: 26px; width: 120px; height: 190px; transform: translateX(-50%); background: linear-gradient(0deg, rgba(110, 170, 255, .16), transparent); clip-path: polygon(20% 100%, 80% 100%, 100% 0, 0 0); pointer-events: none; }
+.hb-robot.happy .hb-head { animation: hb-boop .9s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes hb-boop { 0% { transform: scale(1); } 18% { transform: scale(1.06, .93) translateY(8px); } 45% { transform: scale(.97, 1.04) translateY(-16px) rotate(-3deg); } 70% { transform: translateY(0) rotate(2deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hb-robot.happy .hb-head, .hero-bot .hb-float { animation: none; } }
 .hb-bubble { position: absolute; top: 6%; inset-inline-end: -10px; display: flex; gap: 10px; align-items: flex-start; max-width: 230px; padding: 12px 16px; border-radius: 14px;
   background: rgba(22, 24, 52, .85); border: 1px solid var(--line-strong); box-shadow: 0 16px 40px rgba(0, 0, 0, .4); font-size: 13.5px; line-height: 1.45; color: #e6e8ff; white-space: pre-line;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -172,12 +169,11 @@ html[dir='rtl'] .h-pick-go span { transform: scaleX(-1); }
 .ch-tip { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 40px auto 0; max-width: 640px; font-size: 14.5px; color: #a3a8c9; text-align: start; }
 .ch-tip-bot { flex: none; width: 44px; height: 44px; } .ch-tip-bot .bear { width: 100%; height: 100%; }
 
-@media (prefers-reduced-motion: reduce) { .hb-robot, .hb-stars i, .h-vis .cur, .ch-card { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hb-stars i, .h-vis .cur, .ch-card { animation: none; } }
 
 /* ---- smaller computers ---- */
 @media (max-width: 1180px) and (min-width: 761px) {
   .h-copy h1 { font-size: 52px; }
-  .hb-robot { width: 280px; height: 280px; }
   .h-pick { flex-wrap: wrap; } .h-pick-label { border: 0; padding: 0; max-width: none; }
   .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-bar .signin-btn span { display: none; } .home-bar .signin-btn { width: 38px; padding: 0; justify-content: center; }
@@ -198,8 +194,6 @@ html[dir='rtl'] .h-pick-go span { transform: scaleX(-1); }
   .h-sub { font-size: 15px; line-height: 1.6; }
   .h-actions .btn-primary, .h-actions .btn-ghost { flex: 1; height: 48px; padding: 0 14px; font-size: 14.5px; }
   .h-bot { height: 300px; margin-top: 6px; }
-  .hb-robot { width: 220px; height: 206px; top: 9%; }
-  .hb-pad { width: 180px; bottom: 18px; }
   .hb-bubble { top: 0; inset-inline-end: 0; max-width: 170px; padding: 9px 12px; font-size: 12px; }
   .hb-bubble svg { display: none; }
   .h-pick { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; margin-top: 4px; }

@@ -83,10 +83,8 @@ app.innerHTML = `
           </div>
         </div>
         <div class="h-bot rise" style="--r:2" aria-hidden="true">
-          <div class="hb-orbit"></div>
           <div class="hb-stars"><i></i><i></i><i></i><i></i></div>
           <div class="hb-robot" title="Piraki">${HERO_BOT_SVG}</div>
-          <div class="hb-pad"><i></i></div>
           <div class="hb-bubble"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span data-i18n="hHello"></span></div>
         </div>
       </section>
