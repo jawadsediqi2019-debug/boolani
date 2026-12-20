@@ -50,14 +50,49 @@ html[dir='rtl'] .arr { transform: scaleX(-1); display: inline-block; }
 
 /* ---- Piraki in the hero ---- */
 .h-bot { position: relative; height: 480px; }
-.hb-robot { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hb-robot { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hb-robot.pet { cursor: grabbing; }
 .hb-robot .hero-bot { width: 100%; height: 100%; overflow: visible; }
 /* the head floats above the platform; the platform glow breathes with it */
-.hero-bot .hb-float { animation: hb-float 5s ease-in-out infinite; }
+.hero-bot .hb-float { animation: hb-float 4s ease-in-out infinite; }
 @keyframes hb-float { 50% { transform: translateY(-12px); } }
+.hero-bot .hb-shadow { transform-box: fill-box; transform-origin: center; animation: hb-shadow 4s ease-in-out infinite; }
+@keyframes hb-shadow { 50% { transform: translateY(12px) scale(.86); opacity: .45; } }
+.hero-bot .hb-scan { animation: hb-scan 9s linear infinite; }
+@keyframes hb-scan { to { stroke-dashoffset: -196; } }
+.hero-bot .hb-ring-halo { animation: hb-ring 3s ease-in-out infinite; }
 .hero-bot .hb-pad-ring { animation: hb-pad 5s ease-in-out infinite; }
-@keyframes hb-pad { 50% { opacity: .65; } }
-.hero-bot .hb-head { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .3s; }
+@keyframes hb-pad { 50% { opacity: .7; } }
+.hero-bot .hb-head { transform-box: fill-box; transform-origin: 50% 60%; transition: transform .3s; transform: rotate(var(--lean, 0deg)); }
+/* moods */
+.hero-bot .hb-open, .hero-bot .hb-mad, .hero-bot .hb-calm, .hero-bot .hb-blush, .hero-bot .hb-red { transition: opacity .18s; }
+.hero-bot .hb-face { transform-box: view-box; transition: transform .55s cubic-bezier(.5, 0, .3, 1); }
+.hero-bot .hb-earL { transition: opacity .3s; }
+.hb-robot.turned .hb-earL { opacity: 0; }
+.hero-bot .hb-earR, .hero-bot .hb-earL2 { transform-box: view-box; transition: transform .55s cubic-bezier(.5, 0, .3, 1), opacity .4s; }
+.hb-robot.angry .hb-open, .hb-robot.pet .hb-open { opacity: 0; }
+.hb-robot.angry .hb-mad { opacity: 1; }
+.hb-robot.angry .hb-red { opacity: .14; }
+.hb-robot.angry .hb-spill { opacity: 0; }
+.hero-bot .hb-spill { transition: opacity .2s; }
+.hb-robot.angry .hb-head { animation: hb-shake .5s ease-in-out 2; }
+@keyframes hb-shake { 20% { transform: translateX(-7px) rotate(-3deg); } 40% { transform: translateX(6px) rotate(2deg); } 60% { transform: translateX(-4px) rotate(-1deg); } 80% { transform: translateX(3px); } }
+.hb-robot.pet .hb-calm, .hb-robot.pet .hb-blush { opacity: 1; }
+.hb-robot.pet .hb-head { transition: transform .15s; }
+/* turned away: the face slides round to the back, the ears swap */
+.hb-robot.turned .hb-face { transform: translateX(255px); }
+.hb-robot.turned .hb-earR { transform: translateX(-90px); opacity: 0; }
+.hb-robot.turned .hb-earL2 { transform: translateX(44px); opacity: 1; }
+.hb-robot.turned .hb-head { transform: rotate(-4deg) translateY(6px); }
+/* the small speech box */
+.hb-say { position: absolute; left: 2%; top: 56%; z-index: 3; max-width: 220px; padding: 9px 14px; border-radius: 14px 14px 14px 4px; background: rgba(22, 24, 52, .92);
+  border: 1px solid var(--line-strong); color: #eef0ff; font: 600 14px var(--ui-font); box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
+  opacity: 0; transform: translateY(8px) scale(.92); transition: opacity .2s, transform .25s cubic-bezier(.3, 1.4, .5, 1); pointer-events: none; }
+.hb-say.on { opacity: 1; transform: none; }
+.hb-say[data-mood="hurt"] { border-color: rgba(255, 77, 109, .6); color: #ffd2db; }
+.hb-say[data-mood="hurtMe"] { border-color: rgba(150, 160, 220, .4); color: #c9cdea; font-style: italic; }
+.hb-say[data-mood="pet"] { border-color: rgba(255, 122, 168, .55); color: #ffd6e6; }
+html[dir='rtl'] .hb-say { left: auto; right: 2%; border-radius: 14px 14px 4px 14px; }
 .hb-robot:hover .hb-head { transform: scale(1.02); }
 /* eyes: open happy arcs; a blink squashes them to a closed line */
 .hero-bot .hb-eye { transform-box: fill-box; transform-origin: 50% 90%; transition: transform .09s ease-in; }
@@ -67,7 +102,7 @@ html[dir='rtl'] .arr { transform: scaleX(-1); display: inline-block; }
 /* clicked: a happy little bounce */
 .hb-robot.happy .hb-head { animation: hb-boop .9s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes hb-boop { 0% { transform: scale(1); } 18% { transform: scale(1.06, .93) translateY(8px); } 45% { transform: scale(.97, 1.04) translateY(-16px) rotate(-3deg); } 70% { transform: translateY(0) rotate(2deg); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .hb-robot.happy .hb-head, .hero-bot .hb-float { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hb-robot.happy .hb-head, .hb-robot.angry .hb-head, .hero-bot .hb-float, .hero-bot .hb-shadow, .hero-bot .hb-scan { animation: none; } }
 .hb-bubble { position: absolute; top: 6%; inset-inline-end: -10px; display: flex; gap: 10px; align-items: flex-start; max-width: 230px; padding: 12px 16px; border-radius: 14px;
   background: rgba(22, 24, 52, .85); border: 1px solid var(--line-strong); box-shadow: 0 16px 40px rgba(0, 0, 0, .4); font-size: 13.5px; line-height: 1.45; color: #e6e8ff; white-space: pre-line;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
@@ -194,6 +229,9 @@ html[dir='rtl'] .h-pick-go span { transform: scaleX(-1); }
   .h-sub { font-size: 15px; line-height: 1.6; }
   .h-actions .btn-primary, .h-actions .btn-ghost { flex: 1; height: 48px; padding: 0 14px; font-size: 14.5px; }
   .h-bot { height: 300px; margin-top: 6px; }
+  .hb-say { left: 50%; top: auto; bottom: 22%; transform: translate(-50%, 8px) scale(.92); border-radius: 14px; font-size: 13px; white-space: nowrap; }
+  .hb-say.on { transform: translate(-50%, 0); }
+  html[dir='rtl'] .hb-say { right: auto; left: 50%; border-radius: 14px; }
   .hb-bubble { top: 0; inset-inline-end: 0; max-width: 170px; padding: 9px 12px; font-size: 12px; }
   .hb-bubble svg { display: none; }
   .h-pick { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; margin-top: 4px; }
