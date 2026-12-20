@@ -259,3 +259,16 @@ html[dir='rtl'] .h-pick-go span { transform: scaleX(-1); }
   .ch-card p { flex-basis: 100%; min-height: 0; font-size: 13.5px; }
   .ch-go { display: none; }
 }
+
+/* "Hello! I'm Piraki": brighter on hover, opens the chat */
+button.hb-bubble { text-align: start; cursor: pointer; font: inherit; font-size: 13.5px; transition: background .2s, border-color .2s, box-shadow .25s, transform .25s, color .2s; }
+button.hb-bubble:hover, button.hb-bubble:focus-visible { background: rgba(40, 42, 92, .95); border-color: rgba(150, 170, 255, .75); color: #fff;
+  box-shadow: 0 0 0 1px rgba(150, 170, 255, .35), 0 0 28px rgba(110, 140, 255, .45), 0 16px 40px rgba(0, 0, 0, .4); transform: translateY(-2px) scale(1.03); }
+button.hb-bubble:hover svg, button.hb-bubble:focus-visible svg { fill: #cfe0ff; filter: drop-shadow(0 0 6px #8fb0ff); }
+button.hb-bubble:focus-visible { outline: none; }
+/* the chat opened from the home page sits on the right */
+.home-boo .boo-fab { display: none; }
+.home-boo .boo-panel { bottom: 24px; }
+@media (max-width: 760px) {
+  .home-boo .boo-panel { bottom: calc(80px + env(safe-area-inset-bottom)); height: min(66dvh, 540px); }
+}

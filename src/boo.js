@@ -293,7 +293,7 @@ function esc(s) {
 }
 
 // ---------------- The panel ----------------
-export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix, reveal, getCursorLine = () => 1 }) {
+export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix, reveal, getCursorLine = () => 1, noCode = false }) {
   const fab = document.createElement('button');
   fab.className = 'boo-fab';
   fab.innerHTML = `${BEAR_SVG}<span class="boo-badge" hidden></span>`;
@@ -353,7 +353,8 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     if (busy) return;
     messages.push({ type: 'user', text });
     // First the tutor: errors, lines, logic, programs and programming ideas.
-    const tu = route(text, { code: getCode(), lang: getCodeLang(), problems, cursor: getCursorLine() });
+    let tu = route(text, { code: getCode(), lang: getCodeLang(), problems, cursor: getCursorLine() });
+    if (tu && noCode && tu.kind === 'empty') tu = { type: 'tu', kind: 'ideas', home: true };
     if (tu) { think(text, () => addTu(tu)); return; }
     // Otherwise small talk, in the language you write in (English, Turkish or Persian).
     const lang = detectLang(text, getUi());
@@ -552,7 +553,7 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
     input.placeholder = t(ui, 'askBoo');
     panel.querySelector('.boo-hello').textContent = t(ui, 'booHello');
     panel.classList.toggle('chatting', messages.length > 1);
-    chipsEl.innerHTML = tuChips(problems, ui).map((c) => `<button data-tu-chip="${c.tu}"><svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true">${c.ico}</svg>${esc(c.label)}</button>`).join('');
+    chipsEl.innerHTML = tuChips(problems, ui).filter((c) => !noCode || c.tu === 'ideas').map((c) => `<button data-tu-chip="${c.tu}"><svg class="chip-ico" viewBox="0 0 24 24" aria-hidden="true">${c.ico}</svg>${esc(c.label)}</button>`).join('');
     const off = Math.max(0, messages.length - 30);
     msgsEl.innerHTML = messages
       .slice(-30)
@@ -607,7 +608,7 @@ export function createBoo(root, { getUi, getCodeLang, getCode, getLine, applyFix
       messages.push({ type: 'user', text: label });
       const k = b.dataset.tuChip;
       const src = getCode();
-      const m = !src.trim() && k !== 'ideas' ? { type: 'tu', kind: 'empty' }
+      const m = !src.trim() && k !== 'ideas' ? (noCode ? { type: 'tu', kind: 'ideas', home: true } : { type: 'tu', kind: 'empty' })
         : k === 'err' ? (problems.length ? { type: 'tu', kind: 'hint', p: problems[0], level: 1 } : { type: 'tu', kind: 'review' })
         : k === 'line' ? { type: 'tu', kind: 'line', n: getCursorLine() }
         : k === 'logic' ? { type: 'tu', kind: 'review' }

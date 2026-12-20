@@ -82,12 +82,13 @@ app.innerHTML = `
             <a class="btn-ghost" href="/learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg><span data-i18n="hExplore"></span></a>
           </div>
         </div>
-        <div class="h-bot rise" style="--r:2" aria-hidden="true">
+        <div class="h-bot rise" style="--r:2">
           <div class="hb-stars"><i></i><i></i><i></i><i></i></div>
           <div class="hb-robot" title="Piraki">${HERO_BOT_SVG}</div>
-          <div class="hb-bubble"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span data-i18n="hHello"></span></div>
+          <button type="button" class="hb-bubble" aria-label="Chat with Piraki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z"/></svg><span data-i18n="hHello"></span></button>
         </div>
-      </section>
+        <div class="boo-root home-boo"></div>
+  </section>
 
       <section class="h-pick rise" style="--r:4" aria-labelledby="hPickH">
         <div class="h-pick-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span id="hPickH" data-i18n="pickLangShort"></span></div>
@@ -351,7 +352,7 @@ const editor = createEditor($('.editor-host'), {
 const clock = { start: 0, waited: 0, waitFrom: 0 };
 const terminal = createTerminal($('.term-host'), { onSubmit: (text) => { if (clock.waitFrom) { clock.waited += performance.now() - clock.waitFrom; clock.waitFrom = 0; } engines.sendInput(text); } });
 
-const boo = createBoo($('.boo-root'), {
+const boo = createBoo($('#ide .boo-root'), {
   getUi: () => state.ui,
   getCodeLang: () => state.codeLang,
   getCode: () => editor.getCode(),
@@ -360,6 +361,19 @@ const boo = createBoo($('.boo-root'), {
   reveal: (p) => editor.reveal(p),
   getCursorLine: () => state.cursorLine || 1,
 });
+
+// Piraki on the home page: the "Hello! I'm Piraki" bubble opens a chat on the right.
+// There is no code here, so Piraki explains ideas and helps plan programs.
+const homeBoo = createBoo($('.home-boo'), {
+  getUi: () => state.ui,
+  getCodeLang: () => 'python',
+  getCode: () => '',
+  getLine: () => '',
+  applyFix: () => {},
+  reveal: () => {},
+  noCode: true,
+});
+$('.hb-bubble').onclick = () => (homeBoo.isOpen ? homeBoo.close() : homeBoo.open());
 
 const phoneUi = initPhone({ ide: $('#ide'), editor, t, getUi: () => state.ui, bearSvg: BEAR_SVG, langs: LANGUAGES });
 
@@ -515,7 +529,7 @@ function hookSee(div) {
   if (b) b.onclick = () => boo.showProblem(0);
 }
 function bump() {
-  const fab = $('.boo-fab');
+  const fab = $('#ide .boo-fab');
   fab.classList.remove('bump'); void fab.offsetWidth; fab.classList.add('bump');
 }
 
